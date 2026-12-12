@@ -18,6 +18,7 @@ npm run build && npm run dev:worker   # http://127.0.0.1:8787/xingxing/
 | `npm run dev:worker` | wrangler 本地 Worker + D1 |
 | `npm run check` | typecheck + lint + 单元/集成测试 + 版本同步校验 + 构建 |
 | `npm run assets:brand` | 运行 `scripts/generate-brand-assets.mjs`，从 B2d 星尘蜡滴 SVG 母版重新生成 favicon/PWA/OG/海报/社交预览全套（勿手改图片；改 logo 改脚本 + BrandMark 几何并保持同步） |
+| `npm run assets:screenshots` | 运行 `scripts/generate-screenshots.mjs`，本地起 Worker+虚构数据重生成 README hero/年册/移动截图（改 UI/logo 后必跑） |
 | `npm run test:e2e` | Playwright 桌面/移动 + 三主题 axe + 关键交互流 |
 | `npm run build` | 构建前端并嵌套到 `dist/xingxing/` |
 | `npm run deploy` | 构建后 `wrangler deploy`（手动） |

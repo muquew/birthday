@@ -31,9 +31,6 @@
 
 ## 2. 三个设计方向（先发散，再选）
 
-![方向 A 星历册](assets/mocks/direction-a.png)
-![方向 B 夜空星图](assets/mocks/direction-b.png)
-![方向 C 日历工作台](assets/mocks/direction-c.png)
 
 | | A 星历册 Almanac | B 夜空星图 Star Map | C 日历工作台 Calendar Desk |
 | --- | --- | --- | --- |
@@ -129,7 +126,6 @@ B 的沉浸感只保留在今日页的北斗星空卡与夜空主题，不让全
 | 搜索 | Search | 年册工具条 |
 | 纠错 | MailQuestion | 订阅带 |
 
-![Logo 候选](assets/mocks/logo-candidates.png)
 
 - L1 北斗勺+四芒星：识别强，但与普通天文 logo 无区别，小尺寸星芒糊。
 - **L2 星历页+北斗（选定）**：册页讲清「年册/日子」，北斗讲清「星星」，
@@ -138,7 +134,6 @@ B 的沉浸感只保留在今日页的北斗星空卡与夜空主题，不让全
 - L4 七星弧：像桥/彩虹，隐喻漂移。
 
 v7.4 结合行星文化 V 标志（应援棒/周边上的 V 造型）再设计：
-![V Logo 候选](assets/mocks/logo-v-candidates.png)
 
 - A V-星历页：册页下沿收成 V，北斗被裁、像盾牌。
 - B V-双带：V 太淡，小尺寸消失。
@@ -149,9 +144,7 @@ v7.4 结合行星文化 V 标志（应援棒/周边上的 V 造型）再设计�
 
 v7.6 最终选定（Jason 拍板）：跳出 V 与北斗的堆叠，选 **B2d 星尘蜡滴**——
 渐变夜空底 + 金色四芒星焰 + 天蓝星尘 + 白烛天蓝蜡滴。生日（蜡烛）与
-星星（星焰/星尘）一个图形讲完。候选过程见
-`docs/assets/mocks/logo-candidates-v3.png`、`logo-candidates-be.png`、
-`logo-candidates-b2.png`。
+星星（星焰/星尘）一个图形讲完。
 
 选定后全套一致：`BrandMark` 组件、favicon.svg、PWA 192/512/maskable/
 apple-touch、OG 图、README 海报、社交预览图，全部由仓库内 SVG 生成脚本
@@ -169,7 +162,7 @@ README 的读者是「点进来的人」，10 秒决定打开还是关掉。不�
 **不写**：部署命令、额度推算、API 细节、功能全表、更新流水、内部架构——
 这些归 CONTRIBUTING / docs。截图只用虚构示例数据，不露真实名单。
 
-- About：描述「每位星星的日子，都值得被记得：公历与农历生日、今日与近期、日历订阅」；
+- About：描述「每位星星的日子，都值得被记得：公历与农历生日、今日与年册、日历订阅」；
   website 指向线上；topics：`birthday` `lunar-calendar` `cloudflare-workers` `d1` `react` `hono`。
 - Release：只留当前大版本；说明取 CHANGELOG 对应段 + 截图；无二进制资产。
 - 仓库卫生：main 单分支、0 open PR、auto-delete head branches、Wiki/Projects/Discussions 关、

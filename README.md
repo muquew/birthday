@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/assets/poster.png" alt="星星生日墙 · 北斗为记，今日点亮" width="100%"></p>
+<p align="center"><img src="docs/assets/poster.png" alt="星星生日墙 · 每位星星的日子，都值得被记得" width="100%"></p>
 
 <h3 align="center">每位星星的日子，都值得被记得。</h3>
 

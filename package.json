@@ -1,6 +1,6 @@
 {
   "name": "xingxing-birthday-site",
-  "version": "7.8.0",
+  "version": "7.8.1",
   "private": true,
   "type": "module",
   "engines": {
@@ -21,7 +21,8 @@
     "test:e2e": "playwright test",
     "check": "npm run typecheck && npm run lint && npm test && npm run version:sync -- --check && npm run build",
     "version:sync": "node scripts/version-sync.mjs",
-    "assets:brand": "node scripts/generate-brand-assets.mjs"
+    "assets:brand": "node scripts/generate-brand-assets.mjs",
+    "assets:screenshots": "node scripts/generate-screenshots.mjs"
   },
   "dependencies": {
     "hono": "^5.0.1",
