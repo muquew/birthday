@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 
 test("home loads with today and upcoming", async ({ page }) => {
   await page.goto("/xingxing/");
-  await expect(page.getByRole("heading", { name: /星星生日墙/ }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /把生日认真放好|过生日/ }).first()).toBeVisible();
   await expect(page.getByText(/今日星历/)).toBeVisible();
   await expect(page.getByText(/接下来/)).toBeVisible();
 });

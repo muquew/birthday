@@ -40,7 +40,7 @@ export function PublicLayout() {
         <Outlet />
       </main>
       <footer className="public-footer">
-        <a className="footer-subscribe" href="/xingxing/api/public/calendar.ics">
+        <a className="footer-subscribe" href="webcal://birthday.muquew.com/xingxing/api/public/calendar.ics">
           订阅生日日历
         </a>
         {correctionContact ? (

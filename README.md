@@ -47,7 +47,7 @@ npx wrangler secret put SESSION_SECRET    # 长随机字符串
 npm run deploy
 ```
 
-`wrangler.toml` 已把 `birthday.muquew.com` 绑为 custom domain；站点挂在 `/xingxing` 下，给同域名留出其他站点的空间。之后更新就是 `npm run deploy`，或在 GitHub Actions 手动跑 Deploy 工作流（需要仓库 secrets `CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`）。Checks 工作流在每次 push/PR 跑类型、测试和构建。
+- CI：push/PR 跑 typecheck、lint、单元测试、构建与 Playwright E2E；push main 自动部署。
 
 从旧服务器迁移数据：后台导出 JSON，在新站后台导入（替换模式）即可；管理员账号不随数据迁移，由 `ADMIN_PASSWORD` 重新创建。站点设置需在新站后台重新填写。D1 备份用 `wrangler d1 export xingxing-birthday --remote --output backup.sql`。
 

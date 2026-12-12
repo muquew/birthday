@@ -9,3 +9,5 @@ npm-debug.log*
 .dev.vars
 .dist-staging
 dist-server
+test-results/
+playwright-report/
