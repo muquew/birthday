@@ -27,17 +27,17 @@ const STARS = dipperData.stars.map((star, i) => {
   const { x, y } = project(star.raHours, star.decDeg);
   return {
     name: star.name,
-    x: 220 + x * 14.5,
-    y: 108 + y * 11.5,
-    // Magnitude 1.77..3.31 -> radius 7.2..4.2
-    r: 7.2 - (star.mag - 1.77) * 1.95,
+    x: 220 + x * 13,
+    y: 109 + y * 13,
+    // Magnitude 1.77..3.31 -> radius 5..2.7
+    r: 5 - (star.mag - 1.77) * 1.5,
     labelDx: LABEL_DX[i],
     labelDy: LABEL_DY[i]
   };
 });
 const ALCOR = (() => {
   const { x, y } = project(dipperData.alcor.raHours, dipperData.alcor.decDeg);
-  return { x: 220 + x * 14.5, y: 108 + y * 11.5 };
+  return { x: 220 + x * 13, y: 109 + y * 13 };
 })();
 
 // Deterministic stardust field (seeded, same every render).
@@ -69,13 +69,9 @@ export function BigDipper({ litCount = 0, compact = false }: { litCount?: number
           <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
         </radialGradient>
       </defs>
-      {/* 行星轨道：自制装饰，一条倾斜椭圆轨道 + 一颗行星 */}
-      <g className="orbit" aria-hidden>
-        <ellipse cx="220" cy="109" rx="206" ry="72" transform="rotate(-14 220 109)" />
-        <ellipse cx="220" cy="109" rx="168" ry="54" transform="rotate(-14 220 109)" />
-        <circle className="orbit-planet" cx="392" cy="58" r="5" />
-        <circle className="orbit-planet-ring" cx="392" cy="58" r="9.5" />
-      </g>
+      {/* Whole chart rotated 16deg for presentation; relative star
+          positions stay true to the real coordinates. */}
+      <g transform="rotate(16 220 109)">
       {DUST.map((d, i) => (
         <circle key={i} className="dust" cx={d.x} cy={d.y} r={d.r} style={{ animationDelay: `${d.delay}s` }} />
       ))}
@@ -86,16 +82,20 @@ export function BigDipper({ litCount = 0, compact = false }: { litCount?: number
       </circle>
       {STARS.map((star, i) => {
         const lit = i < Math.min(litCount, STARS.length);
+        const r = star.r;
+        const sparkle = `M${star.x} ${star.y - r * 2.7} L${star.x + r * 0.68} ${star.y - r * 0.68} L${star.x + r * 2.7} ${star.y} L${star.x + r * 0.68} ${star.y + r * 0.68} L${star.x} ${star.y + r * 2.7} L${star.x - r * 0.68} ${star.y + r * 0.68} L${star.x - r * 2.7} ${star.y} L${star.x - r * 0.68} ${star.y - r * 0.68} Z`;
         return (
           <g key={star.name} className={`dipper-star${lit ? " is-lit" : ""}`} style={{ animationDelay: `${i * 0.35}s` }}>
-            <circle className="star-halo" cx={star.x} cy={star.y} r={star.r * 4.4} fill={`url(#star-glow-${glowId})`} />
-            <circle className="star-core" cx={star.x} cy={star.y} r={star.r} />
+            <circle className="star-halo" cx={star.x} cy={star.y} r={r * 3.6} fill={`url(#star-glow-${glowId})`} />
+            <path className="star-sparkle" d={sparkle} />
+            <circle className="star-core" cx={star.x} cy={star.y} r={r * 0.52} />
             {!compact && (
               <text
                 className="star-name"
                 x={star.x + star.labelDx}
                 y={star.y + star.labelDy}
                 textAnchor="middle"
+                transform={`rotate(-16 ${star.x + star.labelDx} ${star.y + star.labelDy})`}
               >
                 {star.name}
               </text>
@@ -103,6 +103,7 @@ export function BigDipper({ litCount = 0, compact = false }: { litCount?: number
           </g>
         );
       })}
+      </g>
     </svg>
   );
 }
@@ -126,12 +127,21 @@ export function BrandMark() {
       <path d="M27 26 50 80 73 26" fill="none" stroke="#ffffff" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
       <circle cx="32" cy="15" r="3" fill="#d9a441" />
       <circle cx="68" cy="15" r="3" fill="#d9a441" />
-      <polyline points={bowl} fill="none" stroke="var(--star)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-      <polyline points={handle} fill="none" stroke="var(--star)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      <polyline points={bowl} fill="none" stroke="var(--star)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <polyline points={handle} fill="none" stroke="var(--star)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
       {MARK_STARS.map((star, i) => (
         <circle key={i} cx={star.x} cy={star.y} r={star.r} fill={i === 6 ? "#7db3ff" : "var(--star)"} />
       ))}
       <circle cx="87" cy="38" r="3.6" fill="#d9a441" />
+    </svg>
+  );
+}
+
+/** Small four-point star, shared material for empty states / dividers. */
+export function Sparkle({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden className="sparkle-mark">
+      <path d="M12 1 L14.2 9.8 L23 12 L14.2 14.2 L12 23 L9.8 14.2 L1 12 L9.8 9.8 Z" fill="currentColor" />
     </svg>
   );
 }

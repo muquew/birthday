@@ -344,8 +344,11 @@ html[data-theme="night"] .btn-danger { color: #2b0f0a; }
   letter-spacing: 0.34em; text-indent: 0.34em; font-size: 13px; opacity: 0.9; margin-top: 2px;
 }
 .dipper { width: 100%; height: auto; color: var(--star); }
-.dipper-line { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-dasharray: 3 5; opacity: 0.65; }
-.dipper-star .star-core { fill: #aeb9d4; opacity: 0.8; }
+.dipper-line { fill: none; stroke: currentColor; stroke-width: 1.1; opacity: 0.45; stroke-linecap: round; }
+.dipper-star .star-core { fill: #ffffff; opacity: 0.95; }
+.dipper-star .star-sparkle { fill: #c9d8f2; opacity: 0.85; }
+.dipper-star.is-lit .star-sparkle { fill: #f0c96a; opacity: 1; }
+.sparkle-mark { color: var(--star); }
 .dipper-star { animation: twinkle 3.6s ease-in-out infinite; }
 .dipper-star.is-lit .star-core { fill: #f0c96a; opacity: 1; }
 .dipper-star.is-lit .star-halo { opacity: 1; }
@@ -845,3 +848,5 @@ button.calendar-more:hover { color: var(--accent); text-decoration: underline; }
 }
 
 .form-preview { font-size: 14px; color: var(--ink-2); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-m, 14px); padding: 10px 14px; }
+
+.footer::before { content: ""; display: block; width: 180px; height: 14px; margin: 0 auto 10px; border-top: 1.5px solid var(--star); border-radius: 50%; opacity: 0.45; transform: rotate(-4deg); }

@@ -6,8 +6,8 @@
     <path d="M27 26 50 80 73 26" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
     <circle cx="32" cy="15" r="3" fill="#d9a441"/>
     <circle cx="68" cy="15" r="3" fill="#d9a441"/>
-    <polyline points="72.43279506825355,37.1733109 72.98744075771694,47.37346089999999 57.71467458161227,52.479975 51.35664689310396,46.1380923 72.43279506825355,37.1733109" fill="none" stroke="#d9a441" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-    <polyline points="51.35664689310396,46.1380923 40.008942133950725,48.17621090000001 31.220629070149098,50.141918600000004 24.278871495213473,60.804614099999995" fill="none" stroke="#d9a441" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="72.43279506825355,37.1733109 72.98744075771694,47.37346089999999 57.71467458161227,52.479975 51.35664689310396,46.1380923 72.43279506825355,37.1733109" fill="none" stroke="#d9a441" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="51.35664689310396,46.1380923 40.008942133950725,48.17621090000001 31.220629070149098,50.141918600000004 24.278871495213473,60.804614099999995" fill="none" stroke="#d9a441" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
     <circle cx="72.43279506825355" cy="37.1733109" r="3.885" fill="#d9a441"/><circle cx="72.98744075771694" cy="47.37346089999999" r="3.4499999999999997" fill="#d9a441"/><circle cx="57.71467458161227" cy="52.479975" r="3.3975" fill="#d9a441"/><circle cx="51.35664689310396" cy="46.1380923" r="2.745" fill="#d9a441"/><circle cx="40.008942133950725" cy="48.17621090000001" r="3.9" fill="#d9a441"/><circle cx="31.220629070149098" cy="50.141918600000004" r="3.525" fill="#d9a441"/><circle cx="24.278871495213473" cy="60.804614099999995" r="3.8325" fill="#7db3ff"/>
     <circle cx="87" cy="38" r="3.6" fill="#d9a441"/>
   </g>

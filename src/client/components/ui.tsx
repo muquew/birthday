@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
-import { AlertTriangle, Inbox, LoaderCircle, X } from "lucide-react";
+import { AlertTriangle, LoaderCircle, X } from "lucide-react";
+import { Sparkle } from "./stars.js";
 
 export function SectionHead({
   id,
@@ -22,7 +23,7 @@ export function EmptyState({ title, hint, action }: { title: string; hint?: stri
   return (
     <div className="state-box">
       <span className="state-icon" aria-hidden>
-        <Inbox size={22} strokeWidth={1.6} />
+        <Sparkle size={22} />
       </span>
       <p className="state-title">{title}</p>
       {hint && <p className="state-hint">{hint}</p>}

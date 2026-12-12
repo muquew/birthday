@@ -37,8 +37,8 @@ function mark({ x = 0, y = 0, size = 100 } = {}) {
     <path d="M27 26 50 80 73 26" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
     <circle cx="32" cy="15" r="3" fill="${GOLD}"/>
     <circle cx="68" cy="15" r="3" fill="${GOLD}"/>
-    <polyline points="${bowl}" fill="none" stroke="${GOLD}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-    <polyline points="${handle}" fill="none" stroke="${GOLD}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="${bowl}" fill="none" stroke="${GOLD}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="${handle}" fill="none" stroke="${GOLD}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
     ${circles}
     <circle cx="87" cy="38" r="3.6" fill="${GOLD}"/>
   </g>`;
