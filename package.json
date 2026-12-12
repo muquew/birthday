@@ -1,7 +1,23 @@
 {
   "name": "xingxing-birthday-site",
-  "version": "7.8.1",
+  "version": "7.8.2",
   "private": true,
+  "description": "星星生日墙：每位星星的日子，都值得被记得。公历与农历生日、今日与年册、日历订阅，一个 Cloudflare Worker 全包。",
+  "homepage": "https://birthday.muquew.com/xingxing/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/muquew/birthday.git"
+  },
+  "license": "SEE LICENSE IN LICENSE",
+  "author": "muquew",
+  "keywords": [
+    "birthday",
+    "lunar-calendar",
+    "cloudflare-workers",
+    "d1",
+    "react",
+    "hono"
+  ],
   "type": "module",
   "engines": {
     "node": ">=22.12.0"
@@ -50,12 +66,5 @@
     "vite": "^8.0.16",
     "vitest": "^4.1.8",
     "wrangler": "^4.173.1"
-  },
-  "description": "星星生日墙：每位星星的日子，都值得被记得。公历与农历生日、今日与年册、日历订阅，一个 Cloudflare Worker 全包。",
-  "homepage": "https://birthday.muquew.com/xingxing/",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/muquew/birthday.git"
-  },
-  "license": "SEE LICENSE IN LICENSE"
+  }
 }

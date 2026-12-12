@@ -12,6 +12,10 @@ updates:
       development-minor-patch:
         dependency-type: development
         update-types: [minor, patch]
+    ignore:
+      # vitest 5 broke E2E in CI (2026-12); re-evaluate manually.
+      - dependency-name: vitest
+        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
     schedule:

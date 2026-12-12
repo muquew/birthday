@@ -33,7 +33,7 @@ npm run build && npm run dev:worker   # http://127.0.0.1:8787/xingxing/
 
 ## 缓存红线（别改坏）
 
-公开读路径不许逐请求查 D1。`data_version`（site_settings）是唯一版本源：任何后台写操作必须递增版本并清除 snapshot/ICS 边缘缓存；snapshot/ICS 必须带 ETag `"v{n}"` 与 `max-age=300, s-maxage=3600, stale-while-revalidate=86400`；条件请求版本相同返回 304 且至多读 1 行版本号；后台/鉴权响应一律 `no-store`。
+公开读路径不许逐请求查 D1。`data_version`（site_settings）是唯一版本源：任何后台写操作必须递增版本并清除 snapshot/ICS 边缘缓存；snapshot/ICS 必须带 ETag `"v{n}"` 与 `max-age=300, s-maxage=3600, stale-while-revalidate=86400`，客户端与 service worker 以 `no-cache` 重校验（设置保存后立即生效）；条件请求版本相同返回 304 且至多读 1 行版本号；后台/鉴权响应一律 `no-store`。
 
 额度账（2026-12 核对 Cloudflare 免费档）：D1 每天 500 万行读、Worker 每天 10 万请求。几十条记录即使完全不缓存、每天 1 万次刷新也只读约 6% 的行数额度；加版本化缓存后，日常 D1 读基本只剩边缘回填与后台操作。
 

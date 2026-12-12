@@ -1,5 +1,9 @@
 # Changelog
 
+## 7.8.2 - 2026-12-12
+
+- 仓库审计整理：文档过期口径修正（品牌标记、年册场景、缓存重校验说明）、dependabot 暂缓 vitest 大版本、清理失效 ignore 规则
+
 ## 7.8.1 - 2026-12-12
 
 - Logo 全站同步审计：README hero/年册/移动截图按当前 UI 与 B2d 星尘蜡滴重生成（`scripts/generate-screenshots.mjs`，虚构示例数据），海报/OG/社交预览/favicon/PWA 逐图核对同源
