@@ -1,0 +1,1 @@
+try{var t=localStorage.getItem("xingxing.theme.v7");document.documentElement.dataset.theme=t==="warm"||t==="clear"||t==="night"?t:matchMedia("(prefers-color-scheme: dark)").matches?"night":"clear";}catch(e){document.documentElement.dataset.theme="clear";}

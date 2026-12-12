@@ -616,3 +616,28 @@ describe.sequential("legacy settings + login rate limit", () => {
   });
 });
 
+
+describe("final sweep: headers, csrf, sitemap", () => {
+  it("security headers + sitemap + robots", async () => {
+    const h = makeHarness("sweep.example");
+    const sm = await req(h, "/sitemap.xml");
+    expect(sm.status).toBe(200);
+    expect(sm.text).toContain("/xingxing/year");
+    expect(sm.headers.get("strict-transport-security")).toContain("max-age=");
+    expect(sm.headers.get("content-security-policy")).toContain("script-src 'self'");
+    const robots = await req(h, "/robots.txt");
+    expect(robots.text).toContain("Sitemap:");
+    const admin = await req(h, "/xingxing/admin", { auth: false });
+    expect(admin.headers.get("x-robots-tag")).toContain("noindex");
+  });
+  it("rejects cross-origin mutations", async () => {
+    const h = makeHarness("csrf.example");
+    const res = await api(h, "/auth/login", {
+      method: "POST",
+      auth: false,
+      headers: { origin: "https://evil.example" },
+      body: { username: "admin", password: "x" }
+    });
+    expect(res.status).toBe(403);
+  });
+});

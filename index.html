@@ -10,6 +10,8 @@
     <meta property="og:title" content="星星生日墙" />
     <meta property="og:description" content="每位星星的日子，都值得被记得：今日生日、近期提醒、公历与农历。" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="星星生日墙" />
+    <meta property="og:locale" content="zh_CN" />
     <meta property="og:url" content="https://birthday.muquew.com/xingxing/" />
     <meta property="og:image" content="https://birthday.muquew.com/xingxing/og.png" />
     <meta property="og:image:width" content="1200" />
@@ -21,19 +23,7 @@
     <link rel="apple-touch-icon" href="/xingxing/icon-180.png" />
     <link rel="manifest" href="/xingxing/manifest.webmanifest" />
     <link rel="icon" href="/xingxing/favicon.svg" type="image/svg+xml" />
-    <script>
-      try {
-        var t = localStorage.getItem("xingxing.theme.v7");
-        document.documentElement.dataset.theme =
-          t === "warm" || t === "clear" || t === "night"
-            ? t
-            : matchMedia("(prefers-color-scheme: dark)").matches
-              ? "night"
-              : "clear";
-      } catch (e) {
-        document.documentElement.dataset.theme = "clear";
-      }
-    </script>
+    <script src="/xingxing/theme-init.js"></script>
     <title>星星生日墙</title>
   </head>
   <body>

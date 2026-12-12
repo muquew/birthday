@@ -28,7 +28,7 @@ describe("CSV", () => {
   });
 
   it("stringifies with a header even when empty, and round-trips", () => {
-    expect(stringifyCsv(["name", "note"], [])).toBe("name,note\n");
+    expect(stringifyCsv(["name", "note"], [])).toBe("\uFEFFname,note\n");
     const rows = [{ name: "小星", note: "a,b", visible: true }];
     expect(parseCsv(stringifyCsv(["name", "note", "visible"], rows))).toEqual([
       { name: "小星", note: "a,b", visible: "true" }

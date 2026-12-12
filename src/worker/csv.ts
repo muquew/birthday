@@ -61,12 +61,14 @@ export function stringifyCsv(
   rows: Record<string, unknown>[]
 ): string {
   const escape = (value: unknown) => {
-    const text = value === null || value === undefined ? "" : String(value);
+    let text = value === null || value === undefined ? "" : String(value);
+    // Neutralise spreadsheet formula injection (=, +, -, @, tab/CR led).
+    if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
     return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
   };
   const lines = [
     headers.join(","),
     ...rows.map((row) => headers.map((h) => escape(row[h])).join(","))
   ];
-  return lines.join("\n") + "\n";
+  return "\uFEFF" + lines.join("\n") + "\n";
 }

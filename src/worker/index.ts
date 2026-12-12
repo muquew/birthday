@@ -27,6 +27,12 @@ app.use("*", async (c, next) => {
   c.res.headers.set("X-Content-Type-Options", "nosniff");
   c.res.headers.set("Referrer-Policy", "same-origin");
   c.res.headers.set("X-Frame-Options", "DENY");
+  c.res.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  c.res.headers.set("Cross-Origin-Opener-Policy", "same-origin");
+  c.res.headers.set("Cross-Origin-Resource-Policy", "same-origin");
+  if (c.req.path.startsWith(`${BASE_PATH}/admin`) || c.req.path.startsWith(`${BASE_PATH}/api/`)) {
+    c.res.headers.set("X-Robots-Tag", "noindex, nofollow");
+  }
   c.res.headers.set("Content-Security-Policy", CSP);
   c.res.headers.set(
     "Permissions-Policy",
@@ -34,7 +40,18 @@ app.use("*", async (c, next) => {
   );
 });
 
-app.get("/robots.txt", (c) => c.text("User-agent: *\nAllow: /xingxing/\nDisallow: /xingxing/admin\nDisallow: /xingxing/api/\n"));
+app.get("/robots.txt", (c) =>
+  c.text(
+    "User-agent: *\nAllow: /xingxing/\nDisallow: /xingxing/admin\nDisallow: /xingxing/api/\nSitemap: https://birthday.muquew.com/sitemap.xml\n"
+  )
+);
+app.get("/sitemap.xml", (c) =>
+  c.body(
+    '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>https://birthday.muquew.com/xingxing/</loc></url>\n  <url><loc>https://birthday.muquew.com/xingxing/year</loc></url>\n</urlset>\n',
+    200,
+    { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=86400" }
+  )
+);
 app.get("/", (c) => c.redirect(`${BASE_PATH}/`));
 app.get(BASE_PATH, (c) => c.redirect(`${BASE_PATH}/`));
 

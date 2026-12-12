@@ -54,6 +54,15 @@ export function createApiApp() {
   const app = new Hono<AppEnv>();
 
   app.use("*", async (c, next) => {
+    // CSRF defence in depth (cookie is SameSite=Lax): cross-origin
+    // mutations are rejected outright; same-origin and non-browser
+    // clients (no Origin header) pass.
+    if (c.req.method !== "GET" && c.req.method !== "HEAD") {
+      const origin = c.req.header("origin");
+      if (origin && new URL(origin).host !== new URL(c.req.url).host) {
+        return c.json({ error: "跨站请求已拒绝" }, 403);
+      }
+    }
     await ensureReady(c.env);
     await next();
   });
@@ -246,9 +255,9 @@ export function createApiApp() {
   });
 
   admin.get("/export.json", async (c) => {
-    const people = await listPeople(c.env.DB);
+    const [people, settings] = await Promise.all([listPeople(c.env.DB), getSettings(c.env.DB)]);
     c.header("Content-Disposition", 'attachment; filename="birthdays.json"');
-    return c.json({ people });
+    return c.json({ people, settings, exportedAt: new Date().toISOString() });
   });
 
   admin.get("/export.csv", async (c) => {
