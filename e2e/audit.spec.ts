@@ -113,7 +113,7 @@ test("audit: batch ops + filters + search", async ({ page }) => {
   // Restore shared seed state for the smoke suite.
   await page.getByLabel("选择 隐藏星").check();
   await page.locator(".batch-bar").getByRole("button", { name: "隐藏", exact: true }).click();
-  await expect(page.getByText(/已隐藏/)).toBeVisible();
+  await expect(page.getByText('已隐藏', { exact: true })).toBeVisible();
 });
 
 test("audit: year calendar nav + month jump + subscribe copy", async ({ page, context }) => {
