@@ -24,7 +24,7 @@
 
 <h3 align="center">年册</h3>
 
-<p align="center">一整年的生日装订成册，十二章从本月翻起；<br>搜姓名、筛历法，或换成日历看。</p>
+<p align="center">一整年的生日装订成册，十二章从本月翻起；<br>搜姓名或日期（12月18日、冬月初六都行）、筛历法，或换成日历看。</p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/year-night.webp">
