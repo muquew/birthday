@@ -101,7 +101,11 @@ html { scroll-behavior: smooth; }
 body {
   margin: 0;
   font-family: var(--font-sans);
-  background: var(--bg-grad), var(--bg);
+  /* 星海底纹：自制星尘点阵（CSS 渐变，无图片素材） */
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--accent) 16%, transparent) 1px, transparent 1.6px) 0 0 / 72px 72px,
+    radial-gradient(circle, color-mix(in srgb, var(--gold) 14%, transparent) 1px, transparent 1.6px) 36px 44px / 104px 104px,
+    var(--bg-grad), var(--bg);
 
   color: var(--ink);
   line-height: 1.6;
@@ -308,7 +312,12 @@ html[data-theme="night"] .btn-danger { color: #2b0f0a; }
   align-items: stretch;
 }
 .hero-copy {
-  background: var(--surface); border: 1px solid var(--line);
+  /* 册页纹理：横线格 + 顶部装订孔，自制 CSS 纹理 */
+  background:
+    radial-gradient(circle, var(--line-strong) 3.2px, transparent 4px) 18px 14px / 44px 24px repeat-x,
+    repeating-linear-gradient(transparent 0 35px, color-mix(in srgb, var(--line) 55%, transparent) 35px 36px),
+    var(--surface);
+  border: 1px solid var(--line);
   border-radius: var(--radius-xl); padding: var(--space-6);
   box-shadow: var(--shadow);
   display: flex; flex-direction: column; justify-content: center;
@@ -344,6 +353,10 @@ html[data-theme="night"] .btn-danger { color: #2b0f0a; }
 .star-halo { opacity: 0.18; }
 .star-name { fill: var(--sky-ink); font-size: 15px; letter-spacing: 0.18em; opacity: 0.95; font-family: var(--font-serif); }
 .dust { fill: #fdf3d7; animation: twinkle 4.5s ease-in-out infinite; }
+.orbit ellipse { fill: none; stroke: #ffffff; stroke-opacity: 0.14; stroke-width: 1; }
+.orbit-planet { fill: #f0c96a; }
+.orbit-planet-ring { fill: none; stroke: #f0c96a; stroke-opacity: 0.55; stroke-width: 1.2; }
+.alcor { fill: #cfd9ee; opacity: 0.85; }
 
 .today-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: var(--space-4); }
 .today-card {

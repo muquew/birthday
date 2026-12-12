@@ -11,23 +11,31 @@ const ACCENT = "#1d5fd1";
 const GOLD = "#d9a441";
 const CREAM = "#f5e9c8";
 
-// Seven stars of the dipper inside the almanac leaf (100×100 mark space).
-const STARS = [
-  [22, 66], [30, 52], [44, 56], [52, 44], [63, 50], [72, 42], [79, 50]
-];
+// 北斗七星 from real J2000 coordinates (src/shared/dipper.json),
+// chart projection north-up/east-left, fitted into the almanac leaf.
+// Same geometry as src/client/components/stars.tsx — never hand-place.
+const dipper = JSON.parse(fs.readFileSync(path.join(root, "src/shared/dipper.json"), "utf8"));
+const RA0 = dipper.stars.reduce((sum, s) => sum + s.raHours, 0) / dipper.stars.length;
+const STARS = dipper.stars.map((star) => {
+  const x = -(star.raHours - RA0) * 15 * Math.cos((55 * Math.PI) / 180);
+  const y = -(star.decDeg - 55);
+  return [50 + x * 2.4, 60 + y * 2.2, 3.9 - (star.mag - 1.77) * 0.75];
+});
 
 function mark({ x = 0, y = 0, size = 100, leaf = "#ffffff", line = ACCENT, star = GOLD, last = ACCENT } = {}) {
   const s = size / 100;
-  const pts = STARS.map(([px, py]) => `${px},${py}`).join(" ");
-  const circles = STARS.map(([px, py], i) =>
-    `<circle cx="${px}" cy="${py}" r="${i === 6 ? 4.2 : 3.3}" fill="${i === 6 ? last : star}"/>`
+  const bowl = [0, 1, 2, 3, 0].map((i) => `${STARS[i][0]},${STARS[i][1]}`).join(" ");
+  const handle = [3, 4, 5, 6].map((i) => `${STARS[i][0]},${STARS[i][1]}`).join(" ");
+  const circles = STARS.map(([px, py, r], i) =>
+    `<circle cx="${px}" cy="${py}" r="${r}" fill="${i === 6 ? last : star}"/>`
   ).join("");
   return `<g transform="translate(${x} ${y}) scale(${s})">
     <rect x="14" y="16" width="72" height="70" rx="10" fill="${leaf}"/>
     <path d="M14 34h72" stroke="${line}" stroke-width="5"/>
     <circle cx="32" cy="25" r="3.6" fill="${line}"/>
     <circle cx="68" cy="25" r="3.6" fill="${line}"/>
-    <polyline points="${pts}" fill="none" stroke="${star}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="${bowl}" fill="none" stroke="${star}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="${handle}" fill="none" stroke="${star}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
     ${circles}
   </g>`;
 }
@@ -67,7 +75,14 @@ function scene(width, height, { titleSize, sloganSize, markSize, compact = false
   </defs>
   <rect width="${width}" height="${height}" fill="url(#sky)"/>
   <rect width="${width}" height="${height}" fill="url(#glow)"/>
-  ${dust(width, height)}
+  ${dust(width, height, 150)}
+  <g fill="none" stroke="#ffffff" stroke-opacity="0.16">
+    <ellipse cx="${width * 0.72}" cy="${height * 0.52}" rx="${width * 0.42}" ry="${height * 0.34}" transform="rotate(-14 ${width * 0.72} ${height * 0.52})"/>
+    <ellipse cx="${width * 0.72}" cy="${height * 0.52}" rx="${width * 0.33}" ry="${height * 0.26}" transform="rotate(-14 ${width * 0.72} ${height * 0.52})"/>
+  </g>
+  <circle cx="${width * 0.93}" cy="${height * 0.16}" r="${height * 0.022}" fill="${GOLD}"/>
+  <circle cx="${width * 0.93}" cy="${height * 0.16}" r="${height * 0.042}" fill="none" stroke="${GOLD}" stroke-opacity="0.55" stroke-width="2"/>
+  <g stroke="#ffffff" stroke-opacity="0.05">${Array.from({length:9},(_,i)=>`<line x1="0" y1="${height*(i+1)/10}" x2="${width}" y2="${height*(i+1)/10}"/>`).join("")}</g>
   <circle cx="${markX + markSize / 2}" cy="${height / 2}" r="${markSize * 0.62}" fill="#ffffff" opacity="0.07"/>
   ${mark({ x: markX, y: markY, size: markSize })}
   <text x="${textX}" y="${titleY}" font-family="'Noto Serif CJK SC','Songti SC',serif" font-weight="700" font-size="${titleSize}" letter-spacing="${titleSize * 0.08}" fill="#ffffff">星星生日墙</text>

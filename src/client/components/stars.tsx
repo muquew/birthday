@@ -1,27 +1,61 @@
 import { useId } from "react";
+import dipperData from "../../shared/dipper.json";
 
 /**
- * 北斗七星 — hand-placed constellation. Star positions follow the
- * familiar dipper silhouette (天枢 → 摇光), sizes vary like magnitudes.
+ * 北斗七星 — projected from real J2000 coordinates
+ * (src/shared/dipper.json), never hand-placed. Chart convention:
+ * north up, east left, so the bowl （斗魁： 天枢天璇天玑天权） sits
+ * right as a quadrilateral and the handle （斗杓： 玉衡开阳摇光）
+ * arcs away to the lower left. Star radius follows visual magnitude
+ * （天权 dimmest/smallest, 玉衡 brightest).
  */
-const STARS = [
-  { name: "天枢", x: 118, y: 62, r: 6.4 },
-  { name: "天璇", x: 96, y: 118, r: 5.2 },
-  { name: "天玑", x: 150, y: 150, r: 4.8 },
-  { name: "天权", x: 205, y: 128, r: 6.8 },
-  { name: "玉衡", x: 262, y: 152, r: 5.8 },
-  { name: "开阳", x: 318, y: 118, r: 4.4 },
-  { name: "摇光", x: 368, y: 66, r: 5.6 }
-];
+const RA0 = dipperData.stars.reduce((sum, s) => sum + s.raHours, 0) / dipperData.stars.length;
+const COS_DEC = Math.cos((55 * Math.PI) / 180);
 
-const DUST = [
-  [40, 40], [70, 185], [180, 60], [240, 198], [330, 180], [400, 140],
-  [28, 130], [150, 205], [290, 40], [410, 40], [210, 96], [60, 190]
-] as const;
+function project(raHours: number, decDeg: number) {
+  return {
+    x: -(raHours - RA0) * 15 * COS_DEC,
+    y: -(decDeg - 55)
+  };
+}
+
+// Label side per star, chosen so names clear the connecting lines.
+const LABEL_DY = [-16, 4, 24, -16, -16, -16, 24];
+const LABEL_DX = [0, 22, 0, 0, 0, 0, 4];
+
+const STARS = dipperData.stars.map((star, i) => {
+  const { x, y } = project(star.raHours, star.decDeg);
+  return {
+    name: star.name,
+    x: 220 + x * 14.5,
+    y: 108 + y * 11.5,
+    // Magnitude 1.77..3.31 -> radius 7.2..4.2
+    r: 7.2 - (star.mag - 1.77) * 1.95,
+    labelDx: LABEL_DX[i],
+    labelDy: LABEL_DY[i]
+  };
+});
+const ALCOR = (() => {
+  const { x, y } = project(dipperData.alcor.raHours, dipperData.alcor.decDeg);
+  return { x: 220 + x * 14.5, y: 108 + y * 11.5 };
+})();
+
+// Deterministic stardust field (seeded, same every render).
+const DUST = (() => {
+  let seed = 20261212;
+  const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  return Array.from({ length: 46 }, () => ({
+    x: 8 + rand() * 424,
+    y: 8 + rand() * 202,
+    r: 0.7 + rand() * 1.5,
+    delay: rand() * 4
+  }));
+})();
 
 export function BigDipper({ litCount = 0, compact = false }: { litCount?: number; compact?: boolean }) {
   const glowId = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const path = STARS.map((s, i) => `${i === 0 ? "M" : "L"}${s.x} ${s.y}`).join(" ");
+  const bowl = [0, 1, 2, 3, 0].map((i, k) => `${k === 0 ? "M" : "L"}${STARS[i].x} ${STARS[i].y}`).join(" ");
+  const handle = [3, 4, 5, 6].map((i, k) => `${k === 0 ? "M" : "L"}${STARS[i].x} ${STARS[i].y}`).join(" ");
   return (
     <svg
       className={`dipper${compact ? " is-compact" : ""}`}
@@ -35,10 +69,21 @@ export function BigDipper({ litCount = 0, compact = false }: { litCount?: number
           <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
         </radialGradient>
       </defs>
-      {DUST.map(([x, y], i) => (
-        <circle key={i} className="dust" cx={x} cy={y} r={i % 3 === 0 ? 1.8 : 1.2} style={{ animationDelay: `${i * 0.45}s` }} />
+      {/* 行星轨道：自制装饰，一条倾斜椭圆轨道 + 一颗行星 */}
+      <g className="orbit" aria-hidden>
+        <ellipse cx="220" cy="109" rx="206" ry="72" transform="rotate(-14 220 109)" />
+        <ellipse cx="220" cy="109" rx="168" ry="54" transform="rotate(-14 220 109)" />
+        <circle className="orbit-planet" cx="392" cy="58" r="5" />
+        <circle className="orbit-planet-ring" cx="392" cy="58" r="9.5" />
+      </g>
+      {DUST.map((d, i) => (
+        <circle key={i} className="dust" cx={d.x} cy={d.y} r={d.r} style={{ animationDelay: `${d.delay}s` }} />
       ))}
-      <path className="dipper-line" d={path} />
+      <path className="dipper-line" d={bowl} />
+      <path className="dipper-line" d={handle} />
+      <circle className="alcor" cx={ALCOR.x} cy={ALCOR.y} r="2.1">
+        <title>辅星（开阳伴星）</title>
+      </circle>
       {STARS.map((star, i) => {
         const lit = i < Math.min(litCount, STARS.length);
         return (
@@ -46,7 +91,12 @@ export function BigDipper({ litCount = 0, compact = false }: { litCount?: number
             <circle className="star-halo" cx={star.x} cy={star.y} r={star.r * 4.4} fill={`url(#star-glow-${glowId})`} />
             <circle className="star-core" cx={star.x} cy={star.y} r={star.r} />
             {!compact && (
-              <text className="star-name" x={star.x} y={star.y + star.r + 17} textAnchor="middle">
+              <text
+                className="star-name"
+                x={star.x + star.labelDx}
+                y={star.y + star.labelDy}
+                textAnchor="middle"
+              >
                 {star.name}
               </text>
             )}
@@ -57,22 +107,27 @@ export function BigDipper({ litCount = 0, compact = false }: { litCount?: number
   );
 }
 
+// Logo mark: same projection, fitted into the almanac leaf.
+const MARK_STARS = dipperData.stars.map((star) => {
+  const { x, y } = project(star.raHours, star.decDeg);
+  return { x: 50 + x * 2.4, y: 60 + y * 2.2, r: 3.9 - (star.mag - 1.77) * 0.75 };
+});
+
 export function BrandMark() {
   // 星历页 + 北斗 — the almanac leaf that carries the dipper (logo L2, docs/design-redesign.md §7).
+  const bowl = [0, 1, 2, 3, 0].map((i) => `${MARK_STARS[i].x},${MARK_STARS[i].y}`).join(" ");
+  const handle = [3, 4, 5, 6].map((i) => `${MARK_STARS[i].x},${MARK_STARS[i].y}`).join(" ");
   return (
     <svg className="brand-mark" viewBox="0 0 100 100" aria-hidden>
       <rect x="8" y="12" width="84" height="80" rx="14" fill="var(--surface)" stroke="currentColor" strokeWidth="5" />
       <path d="M8 32h84" stroke="currentColor" strokeWidth="5" />
       <circle cx="28" cy="22" r="4" fill="currentColor" />
       <circle cx="72" cy="22" r="4" fill="currentColor" />
-      <path d="M22 66 L30 52 L44 56 L52 44 L63 50 L72 42 L79 50" fill="none" stroke="var(--star)" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="22" cy="66" r="3.6" fill="var(--star)" />
-      <circle cx="30" cy="52" r="3.6" fill="var(--star)" />
-      <circle cx="44" cy="56" r="3.6" fill="var(--star)" />
-      <circle cx="52" cy="44" r="3.6" fill="var(--star)" />
-      <circle cx="63" cy="50" r="3.6" fill="var(--star)" />
-      <circle cx="72" cy="42" r="3.6" fill="var(--star)" />
-      <circle cx="79" cy="50" r="4.4" fill="currentColor" />
+      <polyline points={bowl} fill="none" stroke="var(--star)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      <polyline points={handle} fill="none" stroke="var(--star)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      {MARK_STARS.map((star, i) => (
+        <circle key={i} cx={star.x} cy={star.y} r={star.r} fill={i === 6 ? "currentColor" : "var(--star)"} />
+      ))}
     </svg>
   );
 }
