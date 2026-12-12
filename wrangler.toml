@@ -22,7 +22,5 @@ ADMIN_USERNAME = "admin"
 [[d1_databases]]
 binding = "DB"
 database_name = "xingxing-birthday"
-# Placeholder: replace with the id printed by
-# `wrangler d1 create xingxing-birthday` before first deploy.
 database_id = "6de93712-8a97-4381-ae9d-d501dfd90107"
 migrations_dir = "migrations"

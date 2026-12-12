@@ -1,0 +1,16 @@
+name: 问题反馈
+description: 页面、日期计算或后台功能不对
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么
+      description: 在哪个页面、点了什么、看到什么；日期问题请写清公历/农历与期望结果，不要贴真实生日名单。
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: 设备与主题
+      placeholder: 如 iPhone Safari / 夜空主题

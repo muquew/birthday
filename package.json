@@ -1,6 +1,6 @@
 {
   "name": "xingxing-birthday-site",
-  "version": "6.0.0",
+  "version": "6.1.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -19,7 +19,8 @@
     "test:watch": "vitest",
     "lint": "eslint src e2e",
     "test:e2e": "playwright test",
-    "check": "npm run typecheck && npm run lint && npm test && npm run build"
+    "check": "npm run typecheck && npm run lint && npm test && npm run version:sync -- --check && npm run build",
+    "version:sync": "node scripts/version-sync.mjs"
   },
   "dependencies": {
     "hono": "^5.0.1",
@@ -46,5 +47,12 @@
     "vite": "^8.0.16",
     "vitest": "^4.1.8",
     "wrangler": "^4.173.1"
-  }
+  },
+  "description": "星星生日墙：把生日认真放好。公历与农历生日、今日与近期提醒、日历订阅，一个 Cloudflare Worker 全包。",
+  "homepage": "https://birthday.muquew.com/xingxing/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/muquew/birthday.git"
+  },
+  "license": "SEE LICENSE IN LICENSE"
 }
