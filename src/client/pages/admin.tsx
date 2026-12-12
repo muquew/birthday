@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { api, ApiError } from "../lib/api.js";
 import { useAdminData } from "../lib/admin.js";
+import { matchesPersonQuery } from "../lib/model.js";
 import type { CalendarType, LeapMonthPolicy, PersonInput, PersonView } from "../lib/model.js";
 import { nextOccurrence, todayLocal, lunarDayName } from "../../shared/calendar.js";
 import { useToast } from "../lib/store.js";
@@ -378,7 +379,7 @@ export function AdminPage() {
       if (visibility === "hidden" && person.visible) return false;
       if (group && person.group !== group) return false;
       if (!q) return true;
-      return [person.name, person.group ?? "", person.note ?? "", ...person.tags].some((f) => f.toLowerCase().includes(q));
+      return matchesPersonQuery(person, q);
     });
   }, [people, query, visibility, group]);
 
@@ -447,7 +448,7 @@ export function AdminPage() {
           <div className="filter-bar">
             <label className="search-field">
               <Search size={16} aria-hidden />
-              <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜索姓名、分组、标签或备注" aria-label="搜索记录" />
+              <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜索姓名、日期、分组、标签或备注" aria-label="搜索记录" />
             </label>
             <div className="filter-row">
               <Segmented

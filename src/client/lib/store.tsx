@@ -20,6 +20,8 @@ import {
 } from "./model.js";
 
 export type ThemeName = "warm" | "clear" | "night";
+/** What the visitor picked; "system" follows prefers-color-scheme live. */
+export type ThemePreference = ThemeName | "system";
 export const THEMES: { name: ThemeName; label: string }[] = [
   { name: "clear", label: "星海" },
   { name: "warm", label: "暖纸" },
@@ -50,7 +52,8 @@ interface SiteState {
   today: LocalDate;
   todayPeople: PersonView[];
   theme: ThemeName;
-  setTheme: (theme: ThemeName) => void;
+  themePreference: ThemePreference;
+  setTheme: (theme: ThemePreference) => void;
   reload: () => void;
 }
 
@@ -62,8 +65,8 @@ export function SiteProvider({ children }: { children: ReactNode }) {
     readCachedSnapshot() ? "ready" : "loading"
   );
   const [error, setError] = useState<string>();
+  const [themePreference, setThemePreference] = useState<ThemePreference>(() => savedTheme() ?? "system");
   const [theme, setThemeState] = useState<ThemeName>(() => savedTheme() ?? systemTheme());
-  const themeChosen = useRef(savedTheme() !== null);
   const [today, setToday] = useState<LocalDate>(() => todayLocal());
   const versionRef = useRef<unknown>(snapshot ? (snapshot as { version?: unknown }).version : undefined);
 
@@ -75,22 +78,24 @@ export function SiteProvider({ children }: { children: ReactNode }) {
       .forEach((meta) => meta.setAttribute("content", color));
   }, [theme]);
 
-  // Follow the system until the visitor picks a theme themselves;
-  // only a manual pick is persisted.
+  // "system" is a first-class entry in the switcher, not just the
+  // absence of a pick: it follows the OS live and clears the stored
+  // manual choice so first paint agrees.
   useEffect(() => {
+    if (themePreference !== "system") return;
+    setThemeState(systemTheme());
     const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const onChange = () => {
-      if (!themeChosen.current) setThemeState(systemTheme());
-    };
+    const onChange = () => setThemeState(systemTheme());
     media.addEventListener("change", onChange);
     return () => media.removeEventListener("change", onChange);
-  }, []);
+  }, [themePreference]);
 
-  const setTheme = useCallback((next: ThemeName) => {
-    themeChosen.current = true;
-    setThemeState(next);
+  const setTheme = useCallback((next: ThemePreference) => {
+    setThemePreference(next);
+    setThemeState(next === "system" ? systemTheme() : next);
     try {
-      localStorage.setItem(THEME_KEY, next);
+      if (next === "system") localStorage.removeItem(THEME_KEY);
+      else localStorage.setItem(THEME_KEY, next);
     } catch {
       /* ignore */
     }
@@ -156,10 +161,11 @@ export function SiteProvider({ children }: { children: ReactNode }) {
       today,
       todayPeople: people.filter((p) => p.next?.daysUntil === 0),
       theme,
+      themePreference,
       setTheme,
       reload
     };
-  }, [snapshot, status, error, today, theme, setTheme, reload]);
+  }, [snapshot, status, error, today, theme, themePreference, setTheme, reload]);
 
   return <SiteContext.Provider value={value}>{children}</SiteContext.Provider>;
 }

@@ -11,15 +11,26 @@ const NAV = [
 ];
 
 function ThemeSwitcher() {
-  const { theme, setTheme } = useSite();
+  const { themePreference, setTheme } = useSite();
   return (
     <div className="theme-switcher" role="group" aria-label="外观主题">
+      <button
+        type="button"
+        className={`theme-dot theme-dot-system${themePreference === "system" ? " is-active" : ""}`}
+        aria-pressed={themePreference === "system"}
+        aria-label="跟随系统主题"
+        title="跟随系统"
+        onClick={() => setTheme("system")}
+      >
+        <span aria-hidden />
+        <em>系统</em>
+      </button>
       {THEMES.map((item) => (
         <button
           key={item.name}
           type="button"
-          className={`theme-dot theme-dot-${item.name}${theme === item.name ? " is-active" : ""}`}
-          aria-pressed={theme === item.name}
+          className={`theme-dot theme-dot-${item.name}${themePreference === item.name ? " is-active" : ""}`}
+          aria-pressed={themePreference === item.name}
           aria-label={`${item.label}主题`}
           title={item.label}
           onClick={() => setTheme(item.name)}

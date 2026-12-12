@@ -52,14 +52,27 @@ test("year almanac search, filter and calendar view", async ({ page }) => {
   await page.getByLabel("搜索生日").fill("农历");
   await expect(page.getByText("农历星")).toBeVisible();
   await expect(page.getByText("今日星")).toHaveCount(0);
+  await page.getByLabel("搜索生日").fill("八月十五");
+  await expect(page.getByText("农历星")).toBeVisible();
+  await page.getByLabel("搜索生日").fill("1月1日");
+  await expect(page.getByText("今日星")).toHaveCount(0);
+  await expect(page.getByText("农历星")).toHaveCount(0);
   await page.getByRole("button", { name: "清除筛选" }).click();
   await page.getByRole("button", { name: "日历", exact: true }).click();
   await expect(page.getByRole("heading", { name: /年\d+月/ })).toBeVisible();
 });
 
-test("theme switch persists", async ({ page }) => {
+test("theme switch persists and follow-system entry tracks the OS", async ({ page }) => {
   await page.goto("/xingxing/");
   await page.getByRole("button", { name: "北斗夜主题" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.getByRole("button", { name: "跟随系统主题" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "clear");
+  await expect(page.getByRole("button", { name: "跟随系统主题" })).toHaveAttribute("aria-pressed", "true");
+  await page.emulateMedia({ colorScheme: "dark" });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "night");

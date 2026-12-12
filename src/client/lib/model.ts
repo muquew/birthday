@@ -361,3 +361,59 @@ export const FALLBACK_GREETINGS = [
   "今天把最亮的一颗星留给 {names}。生日快乐，愿{subject}所行皆顺，所遇皆暖。",
   "{names}，生日快乐！愿这一岁有热爱撑腰，有朋友同行。"
 ];
+
+/** Searchable text for a person: name/group/tags plus every way a
+ * visitor might type the date — 12月18日, 12-18, 12/18, 冬月初六,
+ * the next occurrence's Gregorian + lunar labels, countdown words. */
+export function personSearchText(person: PersonView): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const parts = [
+    person.name,
+    person.group ?? "",
+    ...person.tags,
+    person.note ?? "",
+    person.calendarType === "lunar" ? "农历" : "公历",
+    person.originalText,
+    `${person.month}月${person.day}日`,
+    `${person.month}-${person.day}`,
+    `${pad(person.month)}-${pad(person.day)}`,
+    `${person.month}/${person.day}`,
+    person.year ? `${person.year}年${person.month}月${person.day}日` : "",
+    person.isLeapMonth ? "闰月" : ""
+  ];
+  if (person.next) {
+    const { date, daysUntil } = person.next;
+    parts.push(
+      formatSolar(date),
+      formatShort(date),
+      `${date.month}-${date.day}`,
+      `${pad(date.month)}-${pad(date.day)}`,
+      lunarLabel(date),
+      weekdayLabel(date),
+      countdownText(daysUntil),
+      daysUntil === 0 ? "今日生日 今天" : ""
+    );
+  }
+  return parts.filter(Boolean).join(" ").toLowerCase();
+}
+
+/** Query match tolerant of separators: "12-18", "12/18" and "12月18日"
+ * all find the same person; whitespace splits into AND terms. */
+export function matchesPersonQuery(person: PersonView, query: string): boolean {
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (terms.length === 0) return true;
+  const haystack = personSearchText(person);
+  const compact = haystack.replace(/[\s\-/年月日]/g, "");
+  return terms.every((term) => {
+    // "1月" must not substring-match "12月": month terms compare exactly
+    // against the birthday month or the next occurrence month.
+    const monthTerm = /^(\d{1,2})月(?:(\d{1,2})日?)?$/.exec(term);
+    if (monthTerm) {
+      const month = Number(monthTerm[1]);
+      const day = monthTerm[2] ? Number(monthTerm[2]) : undefined;
+      const hit = (m: number, d: number) => m === month && (day === undefined || d === day);
+      return hit(person.month, person.day) || (person.next ? hit(person.next.date.month, person.next.date.day) : false);
+    }
+    return haystack.includes(term) || compact.includes(term.replace(/[\s\-/年月日]/g, ""));
+  });
+}

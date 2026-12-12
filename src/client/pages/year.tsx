@@ -7,6 +7,7 @@ import {
   type CalendarType,
   type PersonView
 } from "../lib/model.js";
+import { matchesPersonQuery } from "../lib/model.js";
 import { useSite } from "../lib/store.js";
 import { PersonList } from "../components/person.js";
 import { EmptyState, ErrorState, LoadingState, Segmented } from "../components/ui.js";
@@ -111,8 +112,7 @@ export function YearPage() {
     return people.filter((person) => {
       if (type !== "all" && person.calendarType !== type) return false;
       if (group && person.group !== group) return false;
-      if (!q) return true;
-      return [person.name, person.group ?? "", ...person.tags].some((f) => f.toLowerCase().includes(q));
+      return matchesPersonQuery(person, q);
     });
   }, [people, query, type, group]);
 
@@ -153,7 +153,7 @@ export function YearPage() {
         <label className="search-field">
           <Search size={16} aria-hidden />
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)}
-            placeholder="搜索姓名、分组或标签" aria-label="搜索生日" />
+            placeholder="搜索姓名、日期、分组或标签" aria-label="搜索生日" />
         </label>
         <div className="filter-row">
           <Segmented label="历法筛选" value={type} onChange={setType} options={[
