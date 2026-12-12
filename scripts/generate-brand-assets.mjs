@@ -1,5 +1,5 @@
 // Brand assets are generated, never hand-edited. One geometry source:
-// the B2d 星尘蜡滴 mark (Jason pick, docs/design-redesign.md §7).
+// the 星尘蜡滴 mark.
 // Run: npm run assets:brand
 import fs from "node:fs";
 import path from "node:path";
@@ -10,7 +10,7 @@ const BLUE = "#12294f";
 const GOLD = "#d9a441";
 const CREAM = "#f5e9c8";
 
-// B2d 星尘蜡滴: gradient night sky, gold four-point star flame, sky
+// 星尘蜡滴: gradient night sky, gold four-point star flame, sky
 // stardust, white candle with wax drip. Same geometry as BrandMark in
 // src/client/components/stars.tsx — keep in sync.
 const spark = (x, y, r, f) =>

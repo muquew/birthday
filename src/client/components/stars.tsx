@@ -109,7 +109,7 @@ export function BigDipper({ litCount = 0, compact = false }: { litCount?: number
   );
 }
 
-// Logo mark: B2d 星尘蜡滴 (Jason pick, 2026-12-12) — gradient night sky,
+// Logo mark: 星尘蜡滴 — gradient night sky,
 // gold four-point star flame, sky stardust, white candle with wax drip.
 // Same geometry as scripts/generate-brand-assets.mjs mark() — keep in sync.
 function sparkPath(x: number, y: number, r: number) {

@@ -1,8 +1,8 @@
 {
   "name": "xingxing-birthday-site",
-  "version": "7.8.2",
+  "version": "7.8.3",
   "private": true,
-  "description": "星星生日墙：每位星星的日子，都值得被记得。公历与农历生日、今日与年册、日历订阅，一个 Cloudflare Worker 全包。",
+  "description": "星星生日墙：每位星星的日子，都值得被记得。",
   "homepage": "https://birthday.muquew.com/xingxing/",
   "repository": {
     "type": "git",
