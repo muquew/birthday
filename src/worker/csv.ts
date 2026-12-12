@@ -1,5 +1,5 @@
-// Minimal RFC 4180 CSV parse/stringify, replacing csv-parse/csv-stringify
-// so the Worker has no Node-only dependencies.
+// Minimal RFC 4180 CSV parse/stringify; no Node-only dependencies so it
+// runs in the Worker as-is.
 
 export function parseCsv(text: string): Record<string, string>[] {
   const rows = parseRows(text.replace(/^\uFEFF/, ""));
@@ -56,12 +56,17 @@ function parseRows(text: string): string[][] {
   return rows;
 }
 
-export function stringifyCsv(rows: Record<string, unknown>[]): string {
-  if (rows.length === 0) return "";
-  const headers = Object.keys(rows[0]);
+export function stringifyCsv(
+  headers: string[],
+  rows: Record<string, unknown>[]
+): string {
   const escape = (value: unknown) => {
     const text = value === null || value === undefined ? "" : String(value);
     return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
   };
-  return [headers.join(","), ...rows.map((row) => headers.map((h) => escape(row[h])).join(","))].join("\n") + "\n";
+  const lines = [
+    headers.join(","),
+    ...rows.map((row) => headers.map((h) => escape(row[h])).join(","))
+  ];
+  return lines.join("\n") + "\n";
 }

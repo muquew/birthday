@@ -1,7 +1,5 @@
-import { BASE_PATH } from "../shared/types.js";
-import { requireSecret, type Env } from "./env.js";
-
-export type AdminUser = { id: string; username: string };
+import { BASE_PATH } from "../shared/model.js";
+import { requireSecret, type AdminUser, type Env } from "./env.js";
 
 const COOKIE_NAME = "xingxing_admin_session";
 const SESSION_DAYS = 7;
@@ -9,8 +7,11 @@ const PBKDF2_ITERATIONS = 100_000;
 const RATE_LIMIT_MAX = 10;
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
 
+export class RateLimitError extends Error {}
+
 // --- Password hashing: PBKDF2-SHA256 via WebCrypto ---
-// Format: pbkdf2$<iterations>$<salt base64url>$<hash base64url>
+// Stored format (unchanged from v5, live admin row keeps working):
+// pbkdf2$<iterations>$<salt base64url>$<hash base64url>
 
 export async function hashPassword(password: string): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
@@ -22,11 +23,19 @@ export async function verifyPassword(password: string, stored: string): Promise<
   const parts = stored.split("$");
   if (parts.length !== 4 || parts[0] !== "pbkdf2") return false;
   const iterations = Number(parts[1]);
-  if (!Number.isFinite(iterations) || iterations < 1) return false;
-  const expected = unb64url(parts[3]);
-  const actual = await pbkdf2(password, unb64url(parts[2]), iterations);
-  return timingSafeEqual(actual, expected);
+  if (!Number.isInteger(iterations) || iterations < 1) return false;
+  try {
+    const expected = unb64url(parts[3]);
+    const actual = await pbkdf2(password, unb64url(parts[2]), iterations);
+    return timingSafeEqual(actual, expected);
+  } catch {
+    return false;
+  }
 }
+
+// Verified against when the username does not exist, so response timing
+// does not reveal which usernames are valid.
+const DUMMY_HASH = `pbkdf2$${PBKDF2_ITERATIONS}$${b64url(new Uint8Array(16))}$${b64url(new Uint8Array(32))}`;
 
 async function pbkdf2(password: string, salt: Uint8Array, iterations: number): Promise<Uint8Array> {
   const key = await crypto.subtle.importKey(
@@ -44,7 +53,7 @@ async function pbkdf2(password: string, salt: Uint8Array, iterations: number): P
   return new Uint8Array(bits);
 }
 
-// --- Session cookie: <sessionId>.<HMAC-SHA256 base64url> ---
+// --- Session cookie: <sessionId>.<HMAC-SHA256 base64url>, Path=/xingxing ---
 
 async function sign(env: Env, sessionId: string): Promise<string> {
   const key = await crypto.subtle.importKey(
@@ -70,14 +79,10 @@ function cookieHeader(value: string, maxAge: number, secure: boolean): string {
   return parts.join("; ");
 }
 
-function isSecureRequest(request: Request): boolean {
-  return new URL(request.url).protocol === "https:";
-}
+const isSecure = (request: Request) => new URL(request.url).protocol === "https:";
 
 async function sessionIdFromRequest(env: Env, request: Request): Promise<string | undefined> {
-  const header = request.headers.get("cookie");
-  if (!header) return undefined;
-  const value = header
+  const value = (request.headers.get("cookie") ?? "")
     .split(";")
     .map((part) => part.trim())
     .find((part) => part.startsWith(`${COOKIE_NAME}=`))
@@ -86,9 +91,8 @@ async function sessionIdFromRequest(env: Env, request: Request): Promise<string 
   const [sessionId, signature] = value.split(".");
   if (!sessionId || !signature) return undefined;
   const expected = await sign(env, sessionId);
-  return timingSafeEqual(new TextEncoder().encode(signature), new TextEncoder().encode(expected))
-    ? sessionId
-    : undefined;
+  const enc = new TextEncoder();
+  return timingSafeEqual(enc.encode(signature), enc.encode(expected)) ? sessionId : undefined;
 }
 
 export async function login(
@@ -106,7 +110,8 @@ export async function login(
     .bind(username)
     .first<{ id: string; username: string; password_hash: string }>();
 
-  if (!row || !(await verifyPassword(password, row.password_hash))) {
+  const ok = await verifyPassword(password, row?.password_hash ?? DUMMY_HASH);
+  if (!row || !ok) {
     await recordFailedLogin(env.DB, ip);
     return undefined;
   }
@@ -114,19 +119,23 @@ export async function login(
   await env.DB.prepare("DELETE FROM login_attempts WHERE ip = ?").bind(ip).run();
   const sessionId = crypto.randomUUID();
   const now = new Date();
-  const expires = new Date(now.getTime() + SESSION_DAYS * 86400000);
   await env.DB.prepare(
     "INSERT INTO admin_sessions (id, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)"
   )
-    .bind(sessionId, row.id, expires.toISOString(), now.toISOString())
+    .bind(
+      sessionId,
+      row.id,
+      new Date(now.getTime() + SESSION_DAYS * 86_400_000).toISOString(),
+      now.toISOString()
+    )
     .run();
 
   return {
     user: { id: row.id, username: row.username },
     cookie: cookieHeader(
       `${sessionId}.${await sign(env, sessionId)}`,
-      SESSION_DAYS * 86400,
-      isSecureRequest(request)
+      SESSION_DAYS * 86_400,
+      isSecure(request)
     )
   };
 }
@@ -136,14 +145,13 @@ export async function logout(env: Env, request: Request): Promise<string> {
   if (sessionId) {
     await env.DB.prepare("DELETE FROM admin_sessions WHERE id = ?").bind(sessionId).run();
   }
-  return cookieHeader("", 0, isSecureRequest(request));
+  return cookieHeader("", 0, isSecure(request));
 }
 
 export async function getCurrentAdmin(
   env: Env,
   request: Request
 ): Promise<AdminUser | undefined> {
-  await deleteExpiredSessions(env.DB);
   const sessionId = await sessionIdFromRequest(env, request);
   if (!sessionId) return undefined;
   const row = await env.DB.prepare(
@@ -162,7 +170,8 @@ export async function getCurrentAdmin(
   return { id: row.id, username: row.username };
 }
 
-// --- Login rate limit, persisted in D1 so it survives isolate restarts ---
+// --- Login rate limit: 10 failures per IP per 15 minutes, persisted in D1
+// so it survives isolate restarts. ---
 
 async function assertRateLimit(db: D1Database, ip: string): Promise<void> {
   const row = await db
@@ -175,7 +184,7 @@ async function assertRateLimit(db: D1Database, ip: string): Promise<void> {
     return;
   }
   if (row.count >= RATE_LIMIT_MAX) {
-    throw new Error("登录尝试过多，请稍后再试");
+    throw new RateLimitError("登录尝试过多，请稍后再试");
   }
 }
 
@@ -208,7 +217,10 @@ function b64url(bytes: Uint8Array): string {
 }
 
 function unb64url(value: string): Uint8Array {
-  const padded = value.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(value.length / 4) * 4, "=");
+  const padded = value
+    .replace(/-/g, "+")
+    .replace(/_/g, "/")
+    .padEnd(Math.ceil(value.length / 4) * 4, "=");
   const binary = atob(padded);
   return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 }

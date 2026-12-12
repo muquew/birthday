@@ -1,10 +1,10 @@
-import { addDays, todayInTimeZone } from "../shared/date.js";
 import { hashPassword } from "./auth.js";
 import type { Env } from "./env.js";
 
 // Keep in sync with migrations/0001_init.sql. The Worker also runs this
 // idempotently on cold start so a fresh D1 database works before the first
-// explicit `wrangler d1 migrations apply`.
+// explicit `wrangler d1 migrations apply`. Existing tables/data (the live
+// birthday_people records included) are never altered or reseeded.
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS birthday_people (
     id TEXT PRIMARY KEY, name TEXT NOT NULL,
@@ -37,14 +37,18 @@ const SCHEMA = [
     ip TEXT PRIMARY KEY, count INTEGER NOT NULL DEFAULT 0, reset_at INTEGER NOT NULL)`
 ];
 
-let ready: Promise<void> | undefined;
+// One init promise per database binding (per isolate in production; keyed
+// by binding so tests with fresh in-memory databases each initialise).
+const readyByDb = new WeakMap<object, Promise<void>>();
 
 export function ensureReady(env: Env): Promise<void> {
+  let ready = readyByDb.get(env.DB);
   if (!ready) {
     ready = init(env).catch((error) => {
-      ready = undefined;
+      readyByDb.delete(env.DB);
       throw error;
     });
+    readyByDb.set(env.DB, ready);
   }
   return ready;
 }
@@ -53,10 +57,14 @@ async function init(env: Env): Promise<void> {
   const db = env.DB;
   await db.batch(SCHEMA.map((sql) => db.prepare(sql)));
   await seedAdmin(env);
-  await removeLegacyThemeAnchor(db);
-  if (env.SEED_SAMPLE_DATA === "true") {
-    await seedSamples(db);
-  }
+  // data_version drives the public snapshot/ICS ETag ("v{n}") and is bumped
+  // on every admin write. Seed it once; never reset an existing value.
+  await db
+    .prepare(
+      "INSERT OR IGNORE INTO site_settings (key, value, updated_at) VALUES ('data_version', '1', ?)"
+    )
+    .bind(new Date().toISOString())
+    .run();
 }
 
 async function seedAdmin(env: Env): Promise<void> {
@@ -79,38 +87,4 @@ async function seedAdmin(env: Env): Promise<void> {
       now
     )
     .run();
-}
-
-async function removeLegacyThemeAnchor(db: D1Database): Promise<void> {
-  await db
-    .prepare(
-      `DELETE FROM birthday_people
-       WHERE name = ? AND calendar_type = 'gregorian' AND year = 1982
-         AND month = 12 AND day = 20 AND person_group = ? AND note = ?`
-    )
-    .bind("张杰", "星星", "星星生日墙主题锚点，可按实际公开策略编辑")
-    .run();
-}
-
-async function seedSamples(db: D1Database): Promise<void> {
-  const row = await db.prepare("SELECT COUNT(*) AS count FROM birthday_people").first<{
-    count: number;
-  }>();
-  if ((row?.count ?? 0) > 0) return;
-  const now = new Date().toISOString();
-  const today = todayInTimeZone();
-  const soon = addDays(today, 12);
-  const insert = db.prepare(
-    `INSERT INTO birthday_people (
-      id, name, calendar_type, year, month, day, is_leap_month,
-      leap_month_policy, display_age, person_group, tags_json, note,
-      visible, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  );
-  await db.batch([
-    insert.bind(crypto.randomUUID(), "小星", "gregorian", null, today.month, today.day, 0, null, 0, "朋友", JSON.stringify(["示例"]), "今天生日示例，可在后台修改或删除", 1, now, now),
-    insert.bind(crypto.randomUUID(), "小满", "gregorian", null, soon.month, soon.day, 0, null, 0, "朋友", JSON.stringify(["近期"]), "近期生日示例", 1, now, now),
-    insert.bind(crypto.randomUUID(), "阿月", "lunar", null, 4, 8, 0, null, 0, "家人", JSON.stringify(["农历"]), "农历生日示例", 1, now, now),
-    insert.bind(crypto.randomUUID(), "闰月示例", "lunar", null, 6, 1, 1, "normalMonthIfNoLeap", 0, "示例", JSON.stringify(["闰月"]), "没有对应闰六月时按普通六月展示", 1, now, now)
-  ]);
 }
