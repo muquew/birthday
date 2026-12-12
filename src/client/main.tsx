@@ -3,7 +3,11 @@ import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { BASE_PATH } from "../shared/types.js";
 import { App } from "./App.js";
-import "./styles.css";
+import "./styles/01-base.css";
+import "./styles/02-home-and-controls.css";
+import "./styles/03-public-theatre.css";
+import "./styles/04-refinements.css";
+import "./styles/05-final-passes.css";
 import "./styles/themes.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(

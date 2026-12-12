@@ -1,0 +1,1132 @@
+/* Celestial exhibition pass: paper observatory atmosphere across surfaces. */
+.site-shell {
+  background:
+    radial-gradient(circle at 14% 12%, var(--exhibit-gold-soft), transparent 24%),
+    radial-gradient(circle at 86% 10%, rgba(0, 95, 88, 0.14), transparent 26%),
+    radial-gradient(circle at 64% 72%, rgba(189, 88, 72, 0.09), transparent 24%),
+    linear-gradient(135deg, var(--public-page-bg), var(--public-page-bg-2));
+  color: var(--exhibit-ink);
+  isolation: isolate;
+}
+
+.site-shell::before {
+  background:
+    radial-gradient(circle at 12% 18%, rgba(169, 120, 22, 0.24) 0 1px, transparent 2px),
+    radial-gradient(circle at 24% 64%, rgba(0, 95, 88, 0.18) 0 1px, transparent 2px),
+    radial-gradient(circle at 68% 22%, rgba(169, 120, 22, 0.2) 0 1px, transparent 2px),
+    radial-gradient(circle at 82% 78%, rgba(0, 95, 88, 0.16) 0 1px, transparent 2px),
+    linear-gradient(rgba(77, 61, 35, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(77, 61, 35, 0.05) 1px, transparent 1px);
+  background-size: 480px 480px, 420px 420px, 520px 520px, 460px 460px, 92px 92px, 92px 92px;
+  content: "";
+  inset: 0;
+  opacity: 0.72;
+  pointer-events: none;
+  position: fixed;
+  transform: translateZ(0);
+  z-index: -2;
+}
+
+.site-shell::after {
+  background:
+    repeating-linear-gradient(
+      115deg,
+      rgba(120, 92, 48, 0.035) 0,
+      rgba(120, 92, 48, 0.035) 1px,
+      transparent 1px,
+      transparent 9px
+    );
+  content: "";
+  inset: 0;
+  mix-blend-mode: multiply;
+  opacity: 0.42;
+  pointer-events: none;
+  position: fixed;
+  z-index: -1;
+}
+
+:root[data-theme="dark"] .site-shell::after {
+  mix-blend-mode: screen;
+  opacity: 0.12;
+}
+
+.site-shell > main,
+.site-shell .public-footer {
+  position: relative;
+  z-index: 1;
+}
+
+.site-shell .public-header {
+  position: relative;
+  z-index: 140;
+}
+
+.site-shell .public-header {
+  background:
+    linear-gradient(115deg, rgba(255, 250, 241, 0.94), rgba(255, 245, 226, 0.64)),
+    var(--exhibit-paper);
+  border-color: rgba(77, 61, 35, 0.18);
+  box-shadow: 0 18px 50px rgba(61, 42, 19, 0.11);
+  overflow: visible;
+}
+
+.site-shell .public-header::after {
+  background: linear-gradient(90deg, transparent, rgba(169, 120, 22, 0.52), rgba(0, 95, 88, 0.42), transparent);
+  bottom: 0;
+  content: "";
+  height: 1px;
+  left: 20px;
+  position: absolute;
+  right: 20px;
+}
+
+.site-shell .public-header-actions,
+.site-shell .theme-control,
+.site-shell .custom-select {
+  position: relative;
+  z-index: 90;
+}
+
+.site-shell .custom-select-menu {
+  background: var(--surface-soft);
+  border-color: rgba(77, 61, 35, 0.22);
+  box-shadow:
+    0 22px 54px rgba(61, 42, 19, 0.22),
+    0 0 0 1px rgba(255, 250, 241, 0.72) inset;
+  z-index: 160;
+}
+
+.site-shell .custom-select-option {
+  background: transparent;
+}
+
+.site-shell .theme-control.compact .custom-select-menu {
+  left: auto;
+  min-width: 136px;
+  right: 0;
+}
+
+.site-shell .theme-control.compact .custom-select-option span {
+  white-space: nowrap;
+}
+
+:root[data-theme="dark"] .site-shell .public-header {
+  background:
+    linear-gradient(115deg, rgba(18, 29, 29, 0.95), rgba(7, 16, 15, 0.68)),
+    var(--exhibit-paper);
+}
+
+.site-shell .brand svg {
+  filter:
+    drop-shadow(0 0 8px rgba(169, 120, 22, 0.38))
+    drop-shadow(0 7px 14px rgba(0, 95, 88, 0.12));
+}
+
+.site-shell .home-page-flow,
+.site-shell .directory-page-flow,
+.site-shell .months-page-flow {
+  position: relative;
+}
+
+.site-shell .home-hero {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  overflow: hidden;
+  position: relative;
+}
+
+.site-shell .home-hero::before {
+  background:
+    radial-gradient(circle at 18% 26%, rgba(255, 250, 241, 0.9), transparent 24%),
+    radial-gradient(circle at 76% 24%, rgba(0, 95, 88, 0.13), transparent 22%),
+    conic-gradient(from 178deg at 58% 48%, transparent 0 58deg, rgba(169, 120, 22, 0.17) 72deg, transparent 98deg 360deg);
+  border-radius: 50%;
+  content: "";
+  filter: blur(1px);
+  height: min(62vw, 720px);
+  inset: -12% -10% auto auto;
+  opacity: 0.84;
+  pointer-events: none;
+  position: absolute;
+  width: min(74vw, 860px);
+  z-index: -1;
+}
+
+.site-shell .home-hero::after {
+  background:
+    linear-gradient(90deg, transparent, rgba(169, 120, 22, 0.72), rgba(0, 95, 88, 0.48), transparent),
+    radial-gradient(circle, rgba(169, 120, 22, 0.48) 0 1px, transparent 2px);
+  background-position: center, 0 0;
+  background-size: 100% 1px, 28px 28px;
+  bottom: 18%;
+  content: "";
+  height: 1px;
+  left: 0;
+  opacity: 0.78;
+  pointer-events: none;
+  position: absolute;
+  right: 22%;
+}
+
+.site-shell .hero-copy {
+  filter: drop-shadow(0 18px 30px rgba(61, 42, 19, 0.08));
+}
+
+.site-shell .hero-kicker {
+  align-items: center;
+  border-bottom: 1px solid rgba(169, 120, 22, 0.28);
+  display: inline-flex;
+  gap: 14px;
+  padding-bottom: 7px;
+}
+
+.site-shell .hero-copy h1,
+.site-shell .page-title h1 {
+  text-shadow: 0 10px 32px rgba(61, 42, 19, 0.11);
+  text-wrap: balance;
+}
+
+.site-shell .today-panel {
+  background:
+    radial-gradient(circle at 12% 4%, rgba(169, 120, 22, 0.16), transparent 28%),
+    linear-gradient(145deg, rgba(255, 250, 241, 0.92), rgba(255, 250, 241, 0.56)),
+    var(--exhibit-paper);
+  border: 1px solid rgba(77, 61, 35, 0.18);
+  box-shadow: var(--exhibit-shadow);
+  overflow: hidden;
+}
+
+.site-shell .today-panel::before {
+  background:
+    radial-gradient(circle, rgba(0, 95, 88, 0.16) 0 1px, transparent 2px),
+    linear-gradient(90deg, transparent, rgba(169, 120, 22, 0.24), transparent);
+  background-size: 24px 24px, 100% 1px;
+  content: "";
+  inset: 0;
+  opacity: 0.4;
+  pointer-events: none;
+  position: absolute;
+}
+
+.site-shell .today-summary,
+.site-shell .today-birthday-panel {
+  position: relative;
+}
+
+.site-shell .today-date-main strong,
+.site-shell .spotlight-card strong {
+  color: var(--exhibit-ink);
+}
+
+.site-shell .greeting-box {
+  background:
+    radial-gradient(circle at 92% 18%, rgba(169, 120, 22, 0.14), transparent 28%),
+    linear-gradient(135deg, rgba(255, 250, 241, 0.78), rgba(0, 95, 88, 0.06));
+  border-color: rgba(77, 61, 35, 0.14);
+}
+
+.site-shell .star-stage-card {
+  background:
+    radial-gradient(circle at 30% 28%, rgba(224, 184, 95, 0.2), transparent 16%),
+    radial-gradient(circle at 80% 68%, rgba(112, 214, 201, 0.16), transparent 22%),
+    linear-gradient(145deg, #092521, #061615 68%, #0b211f);
+  border: 1px solid rgba(224, 184, 95, 0.22);
+  box-shadow: 0 28px 84px rgba(6, 22, 21, 0.28);
+}
+
+.site-shell .star-stage-card::after {
+  background:
+    radial-gradient(circle, rgba(255, 229, 168, 0.78) 0 1px, transparent 2px),
+    linear-gradient(120deg, rgba(224, 184, 95, 0.1), transparent 34%, rgba(112, 214, 201, 0.08));
+  background-size: 32px 32px, 100% 100%;
+  opacity: 0.36;
+}
+
+.site-shell .dipper-line {
+  filter: drop-shadow(0 0 8px rgba(224, 184, 95, 0.25));
+}
+
+.site-shell .dipper-star.active {
+  filter:
+    drop-shadow(0 0 10px rgba(245, 211, 122, 0.92))
+    drop-shadow(0 0 20px rgba(112, 214, 201, 0.32));
+}
+
+.site-shell .section-title {
+  align-items: end;
+}
+
+.site-shell .upcoming-section {
+  background:
+    linear-gradient(90deg, rgba(77, 61, 35, 0.16), transparent 1px) 0 0 / 100% 1px no-repeat,
+    linear-gradient(90deg, transparent, rgba(0, 95, 88, 0.08), transparent);
+  padding-top: 24px;
+}
+
+.site-shell .upcoming-section .birthday-grid,
+.site-shell .directory-page-flow .birthday-grid {
+  background:
+    linear-gradient(90deg, rgba(77, 61, 35, 0.14), transparent 1px) 0 0 / 100% 1px no-repeat,
+    transparent;
+}
+
+.site-shell .upcoming-section .birthday-card,
+.site-shell .directory-page-flow .birthday-card {
+  background:
+    radial-gradient(circle at 88% 16%, rgba(169, 120, 22, 0.12), transparent 24%),
+    linear-gradient(145deg, rgba(255, 250, 241, 0.82), rgba(255, 250, 241, 0.34));
+  border-color: rgba(77, 61, 35, 0.16);
+  box-shadow: 0 16px 46px rgba(61, 42, 19, 0.09);
+  position: relative;
+}
+
+.site-shell .upcoming-section .birthday-card::before,
+.site-shell .directory-page-flow .birthday-card::before {
+  background: linear-gradient(90deg, rgba(169, 120, 22, 0.3), rgba(0, 95, 88, 0.24), transparent);
+  content: "";
+  height: 1px;
+  left: 14px;
+  opacity: 0.72;
+  position: absolute;
+  right: 14px;
+  top: 12px;
+}
+
+.site-shell .countdown {
+  box-shadow: 0 8px 18px rgba(189, 88, 72, 0.08);
+}
+
+.site-shell .directory-controls {
+  background:
+    radial-gradient(circle at 96% 0%, rgba(169, 120, 22, 0.14), transparent 22%),
+    linear-gradient(135deg, rgba(255, 250, 241, 0.9), rgba(255, 250, 241, 0.48)),
+    var(--exhibit-paper);
+  box-shadow: var(--exhibit-shadow);
+}
+
+.site-shell .public-view-switch,
+.site-shell .range-tabs {
+  background: rgba(255, 250, 241, 0.52);
+}
+
+.site-shell .birthday-calendar-month,
+.site-shell .month-lane {
+  background:
+    radial-gradient(circle at 92% 12%, rgba(169, 120, 22, 0.13), transparent 24%),
+    linear-gradient(150deg, rgba(255, 250, 241, 0.88), rgba(255, 250, 241, 0.42)),
+    var(--exhibit-paper);
+  border-color: rgba(77, 61, 35, 0.16);
+  box-shadow: 0 18px 54px rgba(61, 42, 19, 0.1);
+}
+
+.site-shell .birthday-calendar-month header,
+.site-shell .month-lane header {
+  background:
+    linear-gradient(90deg, rgba(169, 120, 22, 0.2), rgba(0, 95, 88, 0.1), transparent) left bottom / 100% 1px no-repeat;
+}
+
+.site-shell .calendar-day {
+  background:
+    radial-gradient(circle at 18% 16%, rgba(169, 120, 22, 0.08), transparent 26%),
+    rgba(255, 250, 241, 0.44);
+}
+
+.site-shell .calendar-day.has-birthday {
+  box-shadow: inset 0 0 0 1px rgba(0, 95, 88, 0.12);
+}
+
+.site-shell .calendar-day.is-today {
+  box-shadow:
+    inset 0 0 0 1px rgba(169, 120, 22, 0.36),
+    0 8px 18px rgba(169, 120, 22, 0.12);
+}
+
+.site-shell .month-rail {
+  filter: drop-shadow(0 12px 22px rgba(61, 42, 19, 0.12));
+}
+
+.site-shell .month-rail-line {
+  box-shadow: 0 0 10px rgba(0, 95, 88, 0.18);
+}
+
+.admin-shell {
+  background:
+    radial-gradient(circle at 12% 10%, rgba(169, 120, 22, 0.13), transparent 24%),
+    radial-gradient(circle at 88% 8%, rgba(47, 111, 103, 0.1), transparent 26%),
+    linear-gradient(135deg, var(--paper), var(--paper-strong));
+}
+
+.admin-sidebar,
+.admin-section,
+.admin-status-rail,
+.birthday-form {
+  border-color: rgba(77, 61, 35, 0.16);
+  box-shadow: 0 16px 48px rgba(61, 42, 19, 0.08);
+}
+
+.admin-sidebar {
+  background:
+    linear-gradient(160deg, rgba(255, 250, 241, 0.9), rgba(255, 250, 241, 0.58)),
+    var(--panel);
+}
+
+.admin-section {
+  background:
+    linear-gradient(145deg, rgba(255, 250, 241, 0.82), rgba(255, 250, 241, 0.58)),
+    var(--panel-strong);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .site-shell::before {
+    animation: celestial-drift 28s linear infinite;
+  }
+
+  .site-shell .dipper-star.active {
+    animation: star-pulse 2800ms ease-in-out infinite;
+  }
+
+  .site-shell .birthday-card,
+  .site-shell .calendar-day,
+  .site-shell .month-lane {
+    transition:
+      background-color 180ms ease,
+      border-color 180ms ease,
+      box-shadow 180ms ease,
+      transform 180ms ease;
+  }
+}
+
+@keyframes celestial-drift {
+  0% {
+    background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0;
+  }
+
+  100% {
+    background-position: 48px 32px, -36px 52px, 42px -24px, -30px -44px, 92px 92px, 92px 92px;
+  }
+}
+
+@keyframes star-pulse {
+  0%,
+  100% {
+    opacity: 0.92;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 960px) {
+  .site-shell .home-hero::after {
+    right: 0;
+  }
+
+  .site-shell .star-stage-card {
+    min-height: 250px;
+  }
+}
+
+@media (max-width: 740px) {
+  .site-shell::before {
+    background-size: 320px 320px, 300px 300px, 340px 340px, 300px 300px, 92px 92px, 92px 92px;
+    opacity: 0.58;
+  }
+
+  .site-shell .public-header {
+    box-shadow: 0 12px 30px rgba(61, 42, 19, 0.1);
+  }
+
+  .site-shell .home-hero::before {
+    height: 520px;
+    inset: -10% -40% auto auto;
+    width: 720px;
+  }
+
+  .site-shell .home-hero::after {
+    bottom: 61%;
+    opacity: 0.6;
+  }
+
+  .site-shell .hero-kicker {
+    padding-bottom: 5px;
+  }
+
+  .site-shell .today-panel,
+  .site-shell .directory-controls,
+  .site-shell .birthday-calendar-month,
+  .site-shell .month-lane {
+    box-shadow: 0 12px 34px rgba(61, 42, 19, 0.08);
+  }
+
+  .site-shell .upcoming-section {
+    background:
+      linear-gradient(90deg, rgba(77, 61, 35, 0.16), transparent 1px) 0 0 / 100% 1px no-repeat;
+    padding-top: 18px;
+  }
+
+  .site-shell .upcoming-section .birthday-card::before,
+  .site-shell .directory-page-flow .birthday-card::before {
+    left: 10px;
+    right: 10px;
+    top: 8px;
+  }
+
+  .admin-section,
+  .admin-sidebar {
+    box-shadow: 0 10px 28px rgba(61, 42, 19, 0.07);
+  }
+}
+
+/* Replace legacy stripe accents with full-surface birthday glow. */
+.site-shell .birthday-card.today-birthday,
+.site-shell .upcoming-section .birthday-card.today-birthday,
+.site-shell .directory-page-flow .birthday-card.today-birthday,
+.site-shell .months-page-flow .compact-birthday.today-birthday {
+  background:
+    radial-gradient(circle at 92% 18%, rgba(189, 88, 72, 0.16), transparent 30%),
+    linear-gradient(105deg, rgba(189, 88, 72, 0.12), rgba(255, 250, 241, 0.54) 64%),
+    var(--exhibit-paper);
+  border-color: rgba(189, 88, 72, 0.26);
+  box-shadow:
+    inset 0 0 0 1px rgba(189, 88, 72, 0.08),
+    0 16px 46px rgba(61, 42, 19, 0.1);
+}
+
+.site-shell .directory-page-flow .birthday-card.today-birthday {
+  padding-left: 0;
+}
+
+.site-shell .months-page-flow .compact-birthday.today-birthday {
+  padding-left: 0;
+}
+
+:root[data-theme="dark"] .site-shell .birthday-card.today-birthday,
+:root[data-theme="dark"] .site-shell .upcoming-section .birthday-card.today-birthday,
+:root[data-theme="dark"] .site-shell .directory-page-flow .birthday-card.today-birthday,
+:root[data-theme="dark"] .site-shell .months-page-flow .compact-birthday.today-birthday {
+  background:
+    radial-gradient(circle at 92% 18%, rgba(229, 150, 132, 0.18), transparent 30%),
+    linear-gradient(105deg, rgba(229, 150, 132, 0.12), rgba(18, 29, 29, 0.58) 64%),
+    var(--exhibit-paper);
+  border-color: rgba(229, 150, 132, 0.24);
+}
+
+/* Mobile breathing correction after the exhibition pass. */
+@media (max-width: 740px) {
+  .site-shell .upcoming-section .birthday-card {
+    min-height: 76px;
+    padding: 12px 13px;
+  }
+
+  .site-shell .upcoming-section .birthday-card::before {
+    left: 13px;
+    right: 13px;
+    top: 10px;
+  }
+
+  .site-shell .directory-page-flow .birthday-card {
+    padding: 10px 12px;
+  }
+
+  .site-shell .directory-page-flow .birthday-card.today-birthday {
+    padding-left: 12px;
+  }
+
+  .site-shell .months-page-flow .compact-birthday {
+    padding: 8px 10px;
+  }
+
+  .site-shell .months-page-flow .compact-birthday.today-birthday {
+    padding-left: 10px;
+  }
+
+  .site-shell .today-birthday-panel .today-list,
+  .site-shell .today-birthday-panel .empty-state,
+  .site-shell .today-birthday-panel .greeting-box {
+    margin-inline: 2px;
+  }
+
+  .site-shell .birthday-calendar-month {
+    padding: 14px;
+  }
+
+  .site-shell .calendar-day {
+    padding: 5px;
+  }
+
+  .site-shell .mobile-tabbar {
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    display: grid;
+    left: 12px;
+    position: fixed;
+    right: 12px;
+    width: auto;
+    z-index: 130;
+  }
+}
+
+/* Ritual layer: lightweight star field, lit birthday focus, and small motion cues. */
+.site-shell .home-left-column,
+.site-shell .home-right-column {
+  position: relative;
+  z-index: 1;
+}
+
+.site-shell .hero-theatre {
+  display: block;
+  left: 38%;
+  opacity: 0.78;
+  right: -10%;
+  z-index: 0;
+}
+
+.site-shell .theatre-orbit {
+  border-color: rgba(169, 120, 22, 0.2);
+}
+
+.site-shell .theatre-star {
+  box-shadow:
+    0 0 0 4px rgba(169, 120, 22, 0.1),
+    0 0 18px rgba(169, 120, 22, 0.48);
+}
+
+.site-shell .star-two {
+  box-shadow:
+    0 0 0 4px rgba(0, 95, 88, 0.1),
+    0 0 18px rgba(0, 95, 88, 0.42);
+}
+
+.site-shell .today-birthday-panel {
+  overflow: hidden;
+}
+
+.site-shell .today-light-orbit {
+  border: 1px solid rgba(169, 120, 22, 0.26);
+  border-radius: 999px;
+  height: 180px;
+  opacity: 0.44;
+  pointer-events: none;
+  position: absolute;
+  right: -92px;
+  top: -92px;
+  transform: rotate(-18deg);
+  width: 180px;
+  z-index: 0;
+}
+
+.site-shell .today-birthday-panel > :not(.today-light-orbit) {
+  position: relative;
+  z-index: 1;
+}
+
+.site-shell .today-light-orbit::after {
+  background:
+    radial-gradient(circle, rgba(255, 244, 188, 0.95) 0 2px, transparent 3px),
+    radial-gradient(circle, rgba(0, 95, 88, 0.52) 0 1px, transparent 2px);
+  background-position: 74% 18%, 24% 82%;
+  background-repeat: no-repeat;
+  background-size: 22px 22px, 18px 18px;
+  content: "";
+  inset: -1px;
+  position: absolute;
+}
+
+.site-shell .spotlight-card {
+  align-items: center;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) 38px;
+  position: relative;
+}
+
+.site-shell .spotlight-star {
+  background:
+    radial-gradient(circle, #fff4b5 0 3px, rgba(255, 244, 181, 0.26) 4px 9px, transparent 10px);
+  border-radius: 999px;
+  display: block;
+  grid-column: 2;
+  grid-row: 1;
+  height: 32px;
+  justify-self: center;
+  position: relative;
+  width: 32px;
+}
+
+.site-shell .spotlight-star::before,
+.site-shell .spotlight-star::after {
+  background: linear-gradient(90deg, transparent, rgba(169, 120, 22, 0.72), transparent);
+  content: "";
+  height: 1px;
+  left: 5px;
+  position: absolute;
+  right: 5px;
+  top: 50%;
+}
+
+.site-shell .spotlight-star::after {
+  transform: rotate(90deg);
+}
+
+.site-shell .spotlight-copy {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+
+.site-shell .spotlight-copy strong,
+.site-shell .spotlight-copy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.site-shell .stage-depth-dust,
+.site-shell .stage-comet {
+  display: block;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.site-shell .stage-depth-dust {
+  mix-blend-mode: screen;
+}
+
+.site-shell .dipper-map {
+  z-index: 1;
+}
+
+.site-shell .stage-copy {
+  z-index: 2;
+}
+
+.site-shell .stage-roster {
+  display: grid;
+  margin-top: 14px;
+}
+
+.site-shell .star-trail-section {
+  position: relative;
+}
+
+.site-shell .star-trail-section::before {
+  background:
+    linear-gradient(90deg, transparent, rgba(169, 120, 22, 0.42), rgba(0, 95, 88, 0.32), transparent),
+    repeating-linear-gradient(90deg, transparent 0 52px, rgba(169, 120, 22, 0.2) 52px 54px, transparent 54px 108px);
+  content: "";
+  height: 2px;
+  left: 0;
+  opacity: 0.74;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  top: 82px;
+}
+
+.site-shell .star-trail-section .birthday-grid {
+  position: relative;
+}
+
+.site-shell .star-trail-section .birthday-card {
+  isolation: isolate;
+}
+
+.site-shell .star-trail-section .birthday-card::after {
+  background:
+    radial-gradient(circle, rgba(255, 244, 181, 0.96) 0 2px, transparent 3px),
+    radial-gradient(circle, rgba(169, 120, 22, 0.16) 0 8px, transparent 9px);
+  content: "";
+  height: 22px;
+  pointer-events: none;
+  position: absolute;
+  right: 16px;
+  top: 12px;
+  width: 22px;
+  z-index: -1;
+}
+
+.site-shell .directory-page-flow .birthday-card,
+.site-shell .months-page-flow .compact-birthday,
+.site-shell .calendar-day.has-birthday,
+.site-shell .calendar-day.is-today,
+.site-shell .month-rail a {
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    color 180ms ease,
+    transform 180ms ease;
+}
+
+.site-shell .directory-page-flow .birthday-card:hover,
+.site-shell .months-page-flow .compact-birthday:hover,
+.site-shell .calendar-day.has-birthday:hover,
+.site-shell .month-lane:target {
+  transform: translateY(-2px);
+}
+
+.site-shell .calendar-day.is-today {
+  position: relative;
+}
+
+.site-shell .calendar-day.is-today::after {
+  background: var(--exhibit-gold);
+  border-radius: 999px;
+  box-shadow: 0 0 0 4px rgba(169, 120, 22, 0.12);
+  content: "";
+  height: 6px;
+  position: absolute;
+  right: 7px;
+  top: 7px;
+  width: 6px;
+}
+
+.site-shell .month-lane:target {
+  border-color: rgba(0, 95, 88, 0.28);
+  box-shadow:
+    0 18px 54px rgba(61, 42, 19, 0.1),
+    0 0 0 3px rgba(0, 95, 88, 0.08);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .site-shell .today-light-orbit {
+    animation: ritual-ring-drift 14s linear infinite;
+  }
+
+  .site-shell .spotlight-star,
+  .site-shell .star-trail-section .birthday-card::after {
+    animation: ritual-star-breathe 2600ms ease-in-out infinite;
+  }
+
+  .site-shell .stage-depth-dust {
+    animation: ritual-dust-drift 18s linear infinite;
+  }
+}
+
+@keyframes ritual-ring-drift {
+  from {
+    transform: rotate(-18deg);
+  }
+
+  to {
+    transform: rotate(342deg);
+  }
+}
+
+@keyframes ritual-star-breathe {
+  0%,
+  100% {
+    opacity: 0.76;
+    transform: scale(0.96);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes ritual-dust-drift {
+  from {
+    background-position: 0 0, 17px 15px;
+  }
+
+  to {
+    background-position: 34px 34px, -41px 73px;
+  }
+}
+
+@media (max-width: 740px) {
+  .site-shell .hero-theatre,
+  .site-shell .stage-depth-dust,
+  .site-shell .stage-comet,
+  .site-shell .star-trail-section::before {
+    display: none;
+  }
+
+  .site-shell .today-light-orbit {
+    height: 132px;
+    opacity: 0.28;
+    right: -98px;
+    top: -84px;
+    width: 132px;
+  }
+
+  .site-shell .spotlight-card {
+    gap: 10px;
+    grid-template-columns: minmax(0, 1fr) 34px;
+  }
+
+  .site-shell .spotlight-star {
+    height: 28px;
+    width: 28px;
+  }
+
+  .site-shell .months-page-flow .compact-birthday.today-birthday {
+    background: transparent;
+    border-color: var(--public-line);
+    box-shadow: none;
+    color: var(--exhibit-ink);
+    position: relative;
+  }
+
+  .site-shell .months-page-flow .compact-birthday.today-birthday::after {
+    background: var(--exhibit-rose);
+    border-radius: 999px;
+    box-shadow: 0 0 0 5px rgba(189, 88, 72, 0.1);
+    content: "";
+    height: 6px;
+    position: absolute;
+    right: 2px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 6px;
+  }
+
+  .site-shell .star-trail-section .birthday-card::after {
+    right: 9px;
+    top: 8px;
+  }
+
+  .site-shell .calendar-day.is-today::after {
+    height: 5px;
+    right: 5px;
+    top: 5px;
+    width: 5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-shell .today-light-orbit,
+  .site-shell .spotlight-star,
+  .site-shell .star-trail-section .birthday-card::after,
+  .site-shell .stage-depth-dust {
+    animation: none;
+  }
+}
+
+/* List rhythm cleanup: one structural divider is enough. */
+.site-shell .star-trail-section {
+  background: none;
+  padding-top: 10px;
+}
+
+.site-shell .star-trail-section::before,
+.site-shell .directory-controls::before,
+.site-shell .upcoming-section .birthday-card::before,
+.site-shell .directory-page-flow .birthday-card::before {
+  content: none;
+}
+
+.site-shell .upcoming-section .birthday-grid,
+.site-shell .directory-page-flow .birthday-grid {
+  background: var(--public-panel);
+}
+
+.site-shell .star-trail-section .birthday-grid {
+  border-top: 0;
+  border-radius: 0 0 var(--public-radius) var(--public-radius);
+}
+
+.site-shell .star-trail-section .section-title {
+  border-bottom-color: rgba(77, 61, 35, 0.18);
+  margin-bottom: 0;
+}
+
+.site-shell .star-trail-section .birthday-card::after {
+  opacity: 0.46;
+  top: 16px;
+}
+
+@media (max-width: 740px) {
+  .site-shell .star-trail-section {
+    padding-top: 0;
+  }
+
+  .site-shell .upcoming-section .birthday-grid,
+  .site-shell .directory-page-flow .birthday-grid {
+    background: transparent;
+  }
+}
+
+/* Keep the useful mobile month fix from the reverted art pass. */
+@media (max-width: 740px) {
+  .site-shell .month-board {
+    padding-right: 34px;
+  }
+
+  .site-shell .month-rail {
+    right: 0;
+    width: 32px;
+  }
+
+  .site-shell .month-rail a {
+    min-width: 32px;
+  }
+
+  .site-shell .months-page-flow .compact-birthday {
+    gap: 8px;
+    grid-template-columns: minmax(54px, 0.56fr) minmax(0, 1.44fr);
+  }
+
+  .site-shell .months-page-flow .compact-birthday strong {
+    font-size: 14px;
+  }
+
+  .site-shell .months-page-flow .compact-date span {
+    font-size: 12px;
+  }
+
+  .site-shell .months-page-flow .compact-birthday small {
+    font-size: 10.5px;
+  }
+}
+
+/* Mobile refinements: upcoming birthdays read as a vertical scroll, months lose the outer board layer. */
+@media (max-width: 740px) {
+  .site-shell .upcoming-section {
+    padding-bottom: 18px;
+  }
+
+  .site-shell .upcoming-section .birthday-grid {
+    background:
+      radial-gradient(circle at 12px 18px, rgba(31, 81, 76, 0.18), transparent 7px),
+      linear-gradient(90deg, rgba(158, 113, 37, 0.09), transparent 22px),
+      linear-gradient(180deg, rgba(var(--surface-rgb), 0.88), rgba(var(--surface-soft-rgb), 0.56));
+    border: 1px solid var(--public-line);
+    border-radius: 18px;
+    box-shadow:
+      0 18px 44px rgba(67, 48, 22, 0.1),
+      inset 0 1px 0 rgba(255, 255, 255, 0.62);
+    display: block;
+    overflow: hidden;
+    padding: 10px 12px 10px 22px;
+    position: relative;
+  }
+
+  .site-shell .upcoming-section .birthday-grid::before {
+    background: linear-gradient(180deg, transparent, rgba(31, 81, 76, 0.3) 12%, rgba(158, 113, 37, 0.2) 86%, transparent);
+    content: "";
+    inset: 18px auto 18px 13px;
+    position: absolute;
+    width: 1px;
+  }
+
+  .site-shell .upcoming-section .birthday-grid::after {
+    content: none;
+  }
+
+  .site-shell .upcoming-section .birthday-card,
+  .site-shell .upcoming-section .birthday-card:nth-of-type(odd):last-of-type {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    display: grid;
+    gap: 6px 12px;
+    grid-template-areas:
+      "name status"
+      "date date";
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-height: 0;
+    padding: 14px 2px 14px 16px;
+    position: relative;
+    width: 100%;
+  }
+
+  .site-shell .upcoming-section .birthday-card + .birthday-card {
+    margin-top: 2px;
+  }
+
+  .site-shell .upcoming-section .birthday-card + .birthday-card::after {
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--public-line) 82%, transparent),
+      color-mix(in srgb, var(--public-line) 48%, transparent) 72%,
+      transparent
+    );
+    content: "";
+    display: block;
+    height: 1px;
+    left: 14px;
+    margin: 0;
+    pointer-events: none;
+    position: absolute;
+    right: 8px;
+    top: -1px;
+  }
+
+  .site-shell .upcoming-section .birthday-card::before {
+    background: var(--sage-dark);
+    border: 2px solid var(--public-panel);
+    border-radius: 999px;
+    box-shadow: 0 0 0 3px rgba(47, 111, 103, 0.1);
+    content: "";
+    height: 8px;
+    left: -13px;
+    position: absolute;
+    top: 20px;
+    width: 8px;
+  }
+
+  .site-shell .upcoming-section .birthday-card:last-of-type {
+    border-bottom: 0;
+  }
+
+  .site-shell .upcoming-section .birthday-card.today-birthday {
+    background: linear-gradient(90deg, rgba(189, 88, 72, 0.1), rgba(255, 255, 255, 0.16) 52%, transparent 88%);
+    box-shadow: none;
+    padding-left: 16px;
+  }
+
+  .site-shell .upcoming-section .birthday-card.today-birthday::before {
+    background: var(--public-rose);
+    box-shadow: 0 0 0 4px rgba(189, 88, 72, 0.12);
+  }
+
+  .site-shell .upcoming-section .birthday-card-placeholder {
+    display: none;
+  }
+
+  .site-shell .upcoming-section .card-name h3 {
+    font-size: 18px;
+    line-height: 1.15;
+    margin: 0;
+  }
+
+  .site-shell .upcoming-section .date-pair {
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    font-size: 13px;
+    gap: 2px 12px;
+    line-height: 1.35;
+  }
+
+  .site-shell .upcoming-section .date-pair span:first-child {
+    color: var(--ink);
+    font-weight: 850;
+  }
+
+  .site-shell .upcoming-section .countdown {
+    background: rgba(189, 88, 72, 0.1);
+    border: 1px solid rgba(189, 88, 72, 0.22);
+    border-radius: 999px;
+    color: var(--public-rose);
+    font-size: 13px;
+    padding: 4px 9px;
+    white-space: nowrap;
+  }
+
+  .site-shell .months-page-flow .month-board {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    margin-right: 0;
+    overflow: visible;
+    padding-right: 34px;
+  }
+}
+
