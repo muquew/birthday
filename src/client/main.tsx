@@ -1,20 +1,19 @@
-import React from "react";
-import ReactDOM from "react-dom/client";
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
-import { BASE_PATH } from "../shared/types.js";
+import { BASE_PATH } from "../shared/model.js";
+import { SiteProvider, ToastProvider } from "./lib/store.js";
 import { App } from "./App.js";
-import "./styles/01-base.css";
-import "./styles/02-home-and-controls.css";
-import "./styles/03-public-theatre.css";
-import "./styles/04-refinements.css";
-import "./styles/05-final-passes.css";
-import "./styles/themes.css";
-import "./styles/06-polish.css";
+import "./styles.css";
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
     <BrowserRouter basename={BASE_PATH}>
-      <App />
+      <SiteProvider>
+        <ToastProvider>
+          <App />
+        </ToastProvider>
+      </SiteProvider>
     </BrowserRouter>
-  </React.StrictMode>
+  </StrictMode>
 );
