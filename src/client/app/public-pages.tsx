@@ -73,9 +73,9 @@ export function HomePage() {
               <span>星星生日日历</span>
               <small>{todayInfo.data?.weekday ?? "Today"}</small>
             </div>
-            <h1>{siteName}</h1>
+            <h1>{today.length > 0 ? `今天，${today.map((t) => t.name).join("、")}过生日` : "把生日认真放好"}</h1>
             <p className="hero-subtitle">
-              把每一次生日整理成安静清楚的星历，让祝福、提醒和相见都有一个好看的位置。
+              今日、近期、全部——公历农历都在这里。
             </p>
           </div>
           <div className="today-panel">
