@@ -3,10 +3,13 @@ import dipperData from "../../shared/dipper.json";
 
 /**
  * 北斗七星 — projected from real J2000 coordinates
- * (src/shared/dipper.json), never hand-placed. Chart convention:
- * north up, east left, so the bowl （斗魁： 天枢天璇天玑天权） sits
- * right as a quadrilateral and the handle （斗杓： 玉衡开阳摇光）
- * arcs away to the lower left. Star radius follows visual magnitude
+ * (src/shared/dipper.json), never hand-placed. Facing north as the
+ * eye sees it: east right, north up, so the bowl （斗魁：
+ * 天枢天璇天玑天权） sits left as a closed quadrilateral and the
+ * handle （斗杓： 玉衡开阳摇光） arcs away to the lower right.
+ * Connecting lines come from dipper.json edges only: bowl
+ * 天枢-天璇-天玑-天权-天枢 closed, handle 天权-玉衡-开阳-摇光,
+ * no diagonals. Star radius follows visual magnitude
  * （天权 dimmest/smallest, 玉衡 brightest).
  */
 const RA0 = dipperData.stars.reduce((sum, s) => sum + s.raHours, 0) / dipperData.stars.length;
@@ -14,14 +17,14 @@ const COS_DEC = Math.cos((55 * Math.PI) / 180);
 
 function project(raHours: number, decDeg: number) {
   return {
-    x: -(raHours - RA0) * 15 * COS_DEC,
+    x: (raHours - RA0) * 15 * COS_DEC,
     y: -(decDeg - 55)
   };
 }
 
 // Label side per star, chosen so names clear the connecting lines.
-const LABEL_DY = [-16, 4, 24, -16, -16, -16, 24];
-const LABEL_DX = [0, 22, 0, 0, 0, 0, 4];
+const LABEL_DY = [-16, 4, 26, -16, -16, -16, 26];
+const LABEL_DX = [0, -24, 0, 0, 0, 0, 0];
 
 const STARS = dipperData.stars.map((star, i) => {
   const { x, y } = project(star.raHours, star.decDeg);
@@ -54,8 +57,9 @@ const DUST = (() => {
 
 export function BigDipper({ litCount = 0, compact = false }: { litCount?: number; compact?: boolean }) {
   const glowId = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const bowl = [0, 1, 2, 3, 0].map((i, k) => `${k === 0 ? "M" : "L"}${STARS[i].x} ${STARS[i].y}`).join(" ");
-  const handle = [3, 4, 5, 6].map((i, k) => `${k === 0 ? "M" : "L"}${STARS[i].x} ${STARS[i].y}`).join(" ");
+  const lines = dipperData.edges.map(
+    ([a, b]) => `M${STARS[a].x} ${STARS[a].y} L${STARS[b].x} ${STARS[b].y}`
+  );
   return (
     <svg
       className={`dipper${compact ? " is-compact" : ""}`}
@@ -69,14 +73,13 @@ export function BigDipper({ litCount = 0, compact = false }: { litCount?: number
           <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
         </radialGradient>
       </defs>
-      {/* Whole chart rotated 16deg for presentation; relative star
-          positions stay true to the real coordinates. */}
-      <g transform="rotate(16 220 109)">
+      <g>
       {DUST.map((d, i) => (
         <circle key={i} className="dust" cx={d.x} cy={d.y} r={d.r} style={{ animationDelay: `${d.delay}s` }} />
       ))}
-      <path className="dipper-line" d={bowl} />
-      <path className="dipper-line" d={handle} />
+      {lines.map((d) => (
+        <path key={d} className="dipper-line" d={d} />
+      ))}
       <circle className="alcor" cx={ALCOR.x} cy={ALCOR.y} r="2.1">
         <title>辅星（开阳伴星）</title>
       </circle>
@@ -95,7 +98,6 @@ export function BigDipper({ litCount = 0, compact = false }: { litCount?: number
                 x={star.x + star.labelDx}
                 y={star.y + star.labelDy}
                 textAnchor="middle"
-                transform={`rotate(-16 ${star.x + star.labelDx} ${star.y + star.labelDy})`}
               >
                 {star.name}
               </text>
@@ -111,15 +113,14 @@ export function BigDipper({ litCount = 0, compact = false }: { litCount?: number
 // Logo mark: same projection, fitted into the almanac leaf.
 const MARK_STARS = dipperData.stars.map((star) => {
   const { x, y } = project(star.raHours, star.decDeg);
-  return { x: 50 + x * 2.05, y: 50 + y * 1.9, r: 3.9 - (star.mag - 1.77) * 0.75 };
+  return { x: 50 + x * 1.9, y: 50 + y * 1.9, r: 3.9 - (star.mag - 1.77) * 0.75 };
 });
 
 export function BrandMark() {
   // V + 北斗 + 星历页 (docs/design-redesign.md §7): bold V tribute to
   // 行星文化's V mark (own geometry, not the official logo), real-coordinate
   // dipper across it, almanac binding holes on top, planet orbit behind.
-  const bowl = [0, 1, 2, 3, 0].map((i) => `${MARK_STARS[i].x},${MARK_STARS[i].y}`).join(" ");
-  const handle = [3, 4, 5, 6].map((i) => `${MARK_STARS[i].x},${MARK_STARS[i].y}`).join(" ");
+  const lines = dipperData.edges.map(([a, b]) => [MARK_STARS[a], MARK_STARS[b]] as const);
   return (
     <svg className="brand-mark" viewBox="0 0 100 100" aria-hidden>
       <rect x="4" y="4" width="92" height="92" rx="20" fill="#12294f" />
@@ -127,8 +128,9 @@ export function BrandMark() {
       <path d="M27 26 50 80 73 26" fill="none" stroke="#ffffff" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
       <circle cx="32" cy="15" r="3" fill="#d9a441" />
       <circle cx="68" cy="15" r="3" fill="#d9a441" />
-      <polyline points={bowl} fill="none" stroke="var(--star)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <polyline points={handle} fill="none" stroke="var(--star)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      {lines.map(([a, b], i) => (
+        <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="var(--star)" strokeWidth="2" strokeLinecap="round" />
+      ))}
       {MARK_STARS.map((star, i) => (
         <circle key={i} cx={star.x} cy={star.y} r={star.r} fill={i === 6 ? "#7db3ff" : "var(--star)"} />
       ))}

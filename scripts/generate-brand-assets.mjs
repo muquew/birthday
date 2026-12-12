@@ -12,22 +12,24 @@ const GOLD = "#d9a441";
 const CREAM = "#f5e9c8";
 
 // 北斗七星 from real J2000 coordinates (src/shared/dipper.json),
-// chart projection north-up/east-left, fitted into the almanac leaf.
+// facing-north projection (east right, bowl left), fitted into the leaf.
+// Connecting lines from dipper.json edges only — bowl closed, no diagonals.
 // Same geometry as src/client/components/stars.tsx — never hand-place.
 const dipper = JSON.parse(fs.readFileSync(path.join(root, "src/shared/dipper.json"), "utf8"));
 const RA0 = dipper.stars.reduce((sum, s) => sum + s.raHours, 0) / dipper.stars.length;
 const STARS = dipper.stars.map((star) => {
-  const x = -(star.raHours - RA0) * 15 * Math.cos((55 * Math.PI) / 180);
+  const x = (star.raHours - RA0) * 15 * Math.cos((55 * Math.PI) / 180);
   const y = -(star.decDeg - 55);
-  return [50 + x * 2.05, 50 + y * 1.9, 3.9 - (star.mag - 1.77) * 0.75];
+  return [50 + x * 1.9, 50 + y * 1.9, 3.9 - (star.mag - 1.77) * 0.75];
 });
 
 function mark({ x = 0, y = 0, size = 100 } = {}) {
   // V + 北斗 + 星历页: bold V (tribute interpretation of 行星文化's V,
   // own geometry), real-coordinate dipper, binding holes, planet orbit.
   const s = size / 100;
-  const bowl = [0, 1, 2, 3, 0].map((i) => `${STARS[i][0]},${STARS[i][1]}`).join(" ");
-  const handle = [3, 4, 5, 6].map((i) => `${STARS[i][0]},${STARS[i][1]}`).join(" ");
+  const lines = dipper.edges.map(([a, b]) =>
+    `<line x1="${STARS[a][0]}" y1="${STARS[a][1]}" x2="${STARS[b][0]}" y2="${STARS[b][1]}" stroke="${GOLD}" stroke-width="2" stroke-linecap="round"/>`
+  ).join("");
   const circles = STARS.map(([px, py, r], i) =>
     `<circle cx="${px}" cy="${py}" r="${r}" fill="${i === 6 ? "#7db3ff" : GOLD}"/>`
   ).join("");
@@ -37,8 +39,7 @@ function mark({ x = 0, y = 0, size = 100 } = {}) {
     <path d="M27 26 50 80 73 26" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
     <circle cx="32" cy="15" r="3" fill="${GOLD}"/>
     <circle cx="68" cy="15" r="3" fill="${GOLD}"/>
-    <polyline points="${bowl}" fill="none" stroke="${GOLD}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    <polyline points="${handle}" fill="none" stroke="${GOLD}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    ${lines}
     ${circles}
     <circle cx="87" cy="38" r="3.6" fill="${GOLD}"/>
   </g>`;

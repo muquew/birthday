@@ -1,14 +1,92 @@
 {
   "epoch": "J2000.0",
-  "note": "北斗七星真实赤经赤纬与视星等。投影：星图惯例北上东左，x = -(RA-RA0)*15*cos(55deg)，y = -(Dec-55deg)，单位度。斗魁天枢天璇天玑天权成四边形，斗杓玉衡开阳摇光成弧。页面点亮图、logo、favicon、OG/海报全部由这份数据投影，禁止手摆坐标。",
+  "note": "北斗七星真实赤经赤纬与视星等。投影：面北观星，东在右、北在上，x=(RA-RA0)*15*cos(55deg)，y=-(Dec-55deg)，单位度；斗魁在左成四边形，斗杓向右下成弧，与肉眼所见一致。连线拓扑见 edges：斗魁天枢-天璇-天玑-天权-天枢闭合，斗杓天权-玉衡-开阳-摇光，无对角线。页面点亮图、logo、favicon、OG/海报全部由这份数据投影，禁止手摆坐标、禁止另写连线。",
   "stars": [
-    { "name": "天枢", "bayer": "alpha UMa", "raHours": 11.062139, "decDeg": 61.750889, "mag": 1.79 },
-    { "name": "天璇", "bayer": "beta UMa", "raHours": 11.030692, "decDeg": 56.382389, "mag": 2.37 },
-    { "name": "天玑", "bayer": "gamma UMa", "raHours": 11.896619, "decDeg": 53.694750, "mag": 2.44 },
-    { "name": "天权", "bayer": "delta UMa", "raHours": 12.257103, "decDeg": 57.032583, "mag": 3.31 },
-    { "name": "玉衡", "bayer": "epsilon UMa", "raHours": 12.900489, "decDeg": 55.959889, "mag": 1.77 },
-    { "name": "开阳", "bayer": "zeta UMa", "raHours": 13.398764, "decDeg": 54.925306, "mag": 2.27 },
-    { "name": "摇光", "bayer": "eta UMa", "raHours": 13.792344, "decDeg": 49.313361, "mag": 1.86 }
+    {
+      "name": "天枢",
+      "bayer": "alpha UMa",
+      "raHours": 11.062139,
+      "decDeg": 61.750889,
+      "mag": 1.79
+    },
+    {
+      "name": "天璇",
+      "bayer": "beta UMa",
+      "raHours": 11.030692,
+      "decDeg": 56.382389,
+      "mag": 2.37
+    },
+    {
+      "name": "天玑",
+      "bayer": "gamma UMa",
+      "raHours": 11.896619,
+      "decDeg": 53.69475,
+      "mag": 2.44
+    },
+    {
+      "name": "天权",
+      "bayer": "delta UMa",
+      "raHours": 12.257103,
+      "decDeg": 57.032583,
+      "mag": 3.31
+    },
+    {
+      "name": "玉衡",
+      "bayer": "epsilon UMa",
+      "raHours": 12.900489,
+      "decDeg": 55.959889,
+      "mag": 1.77
+    },
+    {
+      "name": "开阳",
+      "bayer": "zeta UMa",
+      "raHours": 13.398764,
+      "decDeg": 54.925306,
+      "mag": 2.27
+    },
+    {
+      "name": "摇光",
+      "bayer": "eta UMa",
+      "raHours": 13.792344,
+      "decDeg": 49.313361,
+      "mag": 1.86
+    }
   ],
-  "alcor": { "name": "辅", "raHours": 13.420472, "decDeg": 54.987167, "mag": 3.99 }
+  "edges": [
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      3,
+      4
+    ],
+    [
+      4,
+      5
+    ],
+    [
+      5,
+      6
+    ]
+  ],
+  "edgesNote": "下标对应 stars 顺序天枢天璇天玑天权玉衡开阳摇光。前四条闭合斗魁四边形（天权-天枢为闭合边），后三条为斗杓。",
+  "alcor": {
+    "name": "辅",
+    "raHours": 13.420472,
+    "decDeg": 54.987167,
+    "mag": 3.99
+  }
 }
