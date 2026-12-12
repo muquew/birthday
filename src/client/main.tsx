@@ -17,3 +17,12 @@ createRoot(document.getElementById("root")!).render(
     </BrowserRouter>
   </StrictMode>
 );
+
+// Offline shell (production only; dev keeps the network honest).
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/xingxing/sw.js", { scope: "/xingxing/" }).catch(() => {
+      /* offline support is progressive enhancement */
+    });
+  });
+}

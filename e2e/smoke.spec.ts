@@ -121,3 +121,22 @@ test("old /all and /months redirect to year almanac", async ({ page }) => {
   await page.goto("/xingxing/months");
   await expect(page.getByRole("heading", { name: "年册" })).toBeVisible();
 });
+
+test("service worker serves the shell offline", async ({ page, context }) => {
+  await page.goto("/xingxing/");
+  await expect(page.getByText("今日星").first()).toBeVisible();
+  await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready;
+    if (!registration.active) throw new Error("service worker not active");
+  });
+  await page.reload();
+  await expect(page.getByText("今日星").first()).toBeVisible();
+  await context.setOffline(true);
+  try {
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "今日生日" })).toBeVisible();
+    await expect(page.getByText("今日星").first()).toBeVisible();
+  } finally {
+    await context.setOffline(false);
+  }
+});
