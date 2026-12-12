@@ -1,5 +1,5 @@
 // Brand assets are generated, never hand-edited. One geometry source:
-// the V + 北斗七星 + 星历页 mark (docs/design-redesign.md §7).
+// the B2d 星尘蜡滴 mark (Jason pick, docs/design-redesign.md §7).
 // Run: npm run assets:brand
 import fs from "node:fs";
 import path from "node:path";
@@ -7,41 +7,29 @@ import sharp from "sharp";
 
 const root = process.cwd();
 const BLUE = "#12294f";
-const ACCENT = "#1d5fd1";
 const GOLD = "#d9a441";
 const CREAM = "#f5e9c8";
 
-// 北斗七星 from real J2000 coordinates (src/shared/dipper.json),
-// facing-north projection (east right, bowl left), fitted into the leaf.
-// Connecting lines from dipper.json edges only — ladle chain only, no 天枢-天权.
-// Same geometry as src/client/components/stars.tsx — never hand-place.
-const dipper = JSON.parse(fs.readFileSync(path.join(root, "src/shared/dipper.json"), "utf8"));
-const RA0 = dipper.stars.reduce((sum, s) => sum + s.raHours, 0) / dipper.stars.length;
-const STARS = dipper.stars.map((star) => {
-  const x = (star.raHours - RA0) * 15 * Math.cos((55 * Math.PI) / 180);
-  const y = -(star.decDeg - 55);
-  return [50 + x * 1.9, 50 + y * 1.9, 3.9 - (star.mag - 1.77) * 0.75];
-});
+// B2d 星尘蜡滴: gradient night sky, gold four-point star flame, sky
+// stardust, white candle with wax drip. Same geometry as BrandMark in
+// src/client/components/stars.tsx — keep in sync.
+const spark = (x, y, r, f) =>
+  `<path d="M${x} ${y - r} L${x + r * 0.2} ${y - r * 0.2} L${x + r} ${y} L${x + r * 0.2} ${y + r * 0.2} L${x} ${y + r} L${x - r * 0.2} ${y + r * 0.2} L${x - r} ${y} L${x - r * 0.2} ${y - r * 0.2}Z" fill="${f}"/>`;
 
 function mark({ x = 0, y = 0, size = 100 } = {}) {
-  // V + 北斗 + 星历页: bold V (tribute interpretation of 行星文化's V,
-  // own geometry), real-coordinate dipper, binding holes, planet orbit.
   const s = size / 100;
-  const lines = dipper.edges.map(([a, b]) =>
-    `<line x1="${STARS[a][0]}" y1="${STARS[a][1]}" x2="${STARS[b][0]}" y2="${STARS[b][1]}" stroke="${GOLD}" stroke-width="2" stroke-linecap="round"/>`
-  ).join("");
-  const circles = STARS.map(([px, py, r], i) =>
-    `<circle cx="${px}" cy="${py}" r="${r}" fill="${i === 6 ? "#7db3ff" : GOLD}"/>`
-  ).join("");
   return `<g transform="translate(${x} ${y}) scale(${s})">
-    <rect x="4" y="4" width="92" height="92" rx="20" fill="${BLUE}"/>
-    <ellipse cx="50" cy="52" rx="42" ry="15" transform="rotate(-16 50 52)" fill="none" stroke="#ffffff" stroke-opacity="0.4" stroke-width="2.5"/>
-    <path d="M27 26 50 80 73 26" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="32" cy="15" r="3" fill="${GOLD}"/>
-    <circle cx="68" cy="15" r="3" fill="${GOLD}"/>
-    ${lines}
-    ${circles}
-    <circle cx="87" cy="38" r="3.6" fill="${GOLD}"/>
+    <defs><linearGradient id="brand-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1a3a6e"/><stop offset="100%" stop-color="#0a1a36"/>
+    </linearGradient></defs>
+    <rect x="2" y="2" width="96" height="96" rx="22" fill="url(#brand-sky)"/>
+    ${spark(50, 25, 17, "#e0aa3e")}
+    ${spark(23, 30, 6, "#7db3ff")}
+    ${spark(79, 20, 5, "#7db3ff")}
+    ${spark(74, 48, 4, "#7db3ff")}
+    <path d="M50 39v5" stroke="#f7f1de" stroke-width="4" stroke-linecap="round"/>
+    <path d="M39 50q0-6 6-6h10q6 0 6 6v28q0 6-6 6H45q-6 0-6-6Z" fill="#ffffff"/>
+    <path d="M39 52q5 7 10 0q5 7 12 0v-2q0-6-6-6H45q-6 0-6 6Z" fill="#7db3ff"/>
   </g>`;
 }
 
@@ -100,7 +88,7 @@ function iconSvg(size, { maskable = false } = {}) {
   const inset = maskable ? size * 0.14 : 0;
   const inner = size - inset * 2;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
-  <rect width="${size}" height="${size}" rx="${maskable ? 0 : size * 0.2}" fill="${BLUE}"/>
+  <rect width="${size}" height="${size}" rx="${maskable ? 0 : size * 0.2}" fill="#0a1a36"/>
   ${mark({ x: inset, y: inset, size: inner })}
 </svg>`;
 }
@@ -113,7 +101,7 @@ async function png(svg, file) {
 }
 
 const favicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <rect width="100" height="100" rx="20" fill="${BLUE}"/>
+  <rect width="100" height="100" rx="20" fill="#0a1a36"/>
 ${mark({})}
 </svg>
 `;

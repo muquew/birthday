@@ -87,7 +87,7 @@ B 的沉浸感只保留在今日页的北斗星空卡与夜空主题，不让全
 
 | 组件 | 职责 | 形态 |
 | --- | --- | --- |
-| BrandMark | logo | 星历页 + 北斗（见 §7） |
+| BrandMark | logo | B2d 星尘蜡滴（见 §7） |
 | TopBar / TabBar | 导航 | 今日/年册/管理 + 主题切换 |
 | DateLeaf | 今日册页头 | 大日期、星期、农历、今日一句话、北斗卡 |
 | Dipper | 北斗七星 | 点亮数 = 今日生日数（≤7） |
@@ -147,8 +147,17 @@ v7.4 结合行星文化 V 标志（应援棒/周边上的 V 造型）再设计�
   logo）+ 真实坐标金色北斗横贯 + 行星轨道与行星 + 顶部装订孔讲星历页。
   16px 下仍是「V 上有北斗」。
 
-选定后全套一致：`BrandMark` 组件、favicon.svg、PWA 192/512、OG 图、
-README 海报、社交预览图，全部由同一 SVG 母版生成，不手绘第二版。
+v7.6 最终选定（Jason 拍板）：跳出 V 与北斗的堆叠，选 **B2d 星尘蜡滴**——
+渐变夜空底 + 金色四芒星焰 + 天蓝星尘 + 白烛天蓝蜡滴。生日（蜡烛）与
+星星（星焰/星尘）一个图形讲完。候选过程见
+`docs/assets/mocks/logo-candidates-v3.png`、`logo-candidates-be.png`、
+`logo-candidates-b2.png`。
+
+选定后全套一致：`BrandMark` 组件、favicon.svg、PWA 192/512/maskable/
+apple-touch、OG 图、README 海报、社交预览图，全部由仓库内 SVG 生成脚本
+`scripts/generate-brand-assets.mjs` 同一母版生成，不手绘第二版。
+重新生成：`npm run assets:brand`（改 logo 只改脚本与 BrandMark 几何，
+两处保持同步，勿手改生成的图片）。
 
 ## 8. 仓库门面：写什么 / 不写什么
 

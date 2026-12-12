@@ -109,31 +109,31 @@ export function BigDipper({ litCount = 0, compact = false }: { litCount?: number
   );
 }
 
-// Logo mark: same projection, fitted into the almanac leaf.
-const MARK_STARS = dipperData.stars.map((star) => {
-  const { x, y } = project(star.raHours, star.decDeg);
-  return { x: 50 + x * 1.9, y: 50 + y * 1.9, r: 3.9 - (star.mag - 1.77) * 0.75 };
-});
+// Logo mark: B2d 星尘蜡滴 (Jason pick, 2026-12-12) — gradient night sky,
+// gold four-point star flame, sky stardust, white candle with wax drip.
+// Same geometry as scripts/generate-brand-assets.mjs mark() — keep in sync.
+function sparkPath(x: number, y: number, r: number) {
+  return `M${x} ${y - r} L${x + r * 0.2} ${y - r * 0.2} L${x + r} ${y} L${x + r * 0.2} ${y + r * 0.2} L${x} ${y + r} L${x - r * 0.2} ${y + r * 0.2} L${x - r} ${y} L${x - r * 0.2} ${y - r * 0.2} Z`;
+}
 
 export function BrandMark() {
-  // V + 北斗 + 星历页 (docs/design-redesign.md §7): bold V tribute to
-  // 行星文化's V mark (own geometry, not the official logo), real-coordinate
-  // dipper across it, almanac binding holes on top, planet orbit behind.
-  const lines = dipperData.edges.map(([a, b]) => [MARK_STARS[a], MARK_STARS[b]] as const);
+  const gradId = `brand-sky-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   return (
     <svg className="brand-mark" viewBox="0 0 100 100" aria-hidden>
-      <rect x="4" y="4" width="92" height="92" rx="20" fill="#12294f" />
-      <ellipse cx="50" cy="52" rx="42" ry="15" transform="rotate(-16 50 52)" fill="none" stroke="#ffffff" strokeOpacity="0.4" strokeWidth="2.5" />
-      <path d="M27 26 50 80 73 26" fill="none" stroke="#ffffff" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="32" cy="15" r="3" fill="#d9a441" />
-      <circle cx="68" cy="15" r="3" fill="#d9a441" />
-      {lines.map(([a, b], i) => (
-        <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="var(--star)" strokeWidth="2" strokeLinecap="round" />
-      ))}
-      {MARK_STARS.map((star, i) => (
-        <circle key={i} cx={star.x} cy={star.y} r={star.r} fill={i === 6 ? "#7db3ff" : "var(--star)"} />
-      ))}
-      <circle cx="87" cy="38" r="3.6" fill="#d9a441" />
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#1a3a6e" />
+          <stop offset="100%" stopColor="#0a1a36" />
+        </linearGradient>
+      </defs>
+      <rect x="2" y="2" width="96" height="96" rx="22" fill={`url(#${gradId})`} />
+      <path d={sparkPath(50, 25, 17)} fill="#e0aa3e" />
+      <path d={sparkPath(23, 30, 6)} fill="#7db3ff" />
+      <path d={sparkPath(79, 20, 5)} fill="#7db3ff" />
+      <path d={sparkPath(74, 48, 4)} fill="#7db3ff" />
+      <path d="M50 39v5" stroke="#f7f1de" strokeWidth="4" strokeLinecap="round" />
+      <path d="M39 50q0-6 6-6h10q6 0 6 6v28q0 6-6 6H45q-6 0-6-6Z" fill="#ffffff" />
+      <path d="M39 52q5 7 10 0q5 7 12 0v-2q0-6-6-6H45q-6 0-6 6Z" fill="#7db3ff" />
     </svg>
   );
 }

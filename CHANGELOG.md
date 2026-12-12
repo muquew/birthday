@@ -1,5 +1,10 @@
 # Changelog
 
+## 7.6.0 - 2026-12-12
+
+- Logo 定版 B2d 星尘蜡滴（Jason 选定）：渐变夜空 + 金色四芒星焰 + 天蓝星尘 + 白烛蜡滴，跳出 V/北斗堆叠；BrandMark、favicon、PWA、OG、海报、社交预览同源重生成
+- SVG 生成脚本 `scripts/generate-brand-assets.mjs` 在仓库内可复现全套资产：`npm run assets:brand`，文档已说明
+
 ## 7.5.0 - 2026-12-12
 
 - 北斗美学重做：真实排布不变，整体旋转呈现、等比投影、四芒星点+细线+柔光晕，去掉轨道椭圆堆叠；候选对比见 docs/assets/mocks/dipper-candidates.png

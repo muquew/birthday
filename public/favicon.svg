@@ -1,13 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <rect width="100" height="100" rx="20" fill="#12294f"/>
+  <rect width="100" height="100" rx="20" fill="#0a1a36"/>
 <g transform="translate(0 0) scale(1)">
-    <rect x="4" y="4" width="92" height="92" rx="20" fill="#12294f"/>
-    <ellipse cx="50" cy="52" rx="42" ry="15" transform="rotate(-16 50 52)" fill="none" stroke="#ffffff" stroke-opacity="0.4" stroke-width="2.5"/>
-    <path d="M27 26 50 80 73 26" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="32" cy="15" r="3" fill="#d9a441"/>
-    <circle cx="68" cy="15" r="3" fill="#d9a441"/>
-    <line x1="29.208628961130852" y1="37.1733109" x2="28.694567102603813" y2="47.37346089999999" stroke="#d9a441" stroke-width="2" stroke-linecap="round"/><line x1="28.694567102603813" y1="47.37346089999999" x2="42.849813802408136" y2="52.479975" stroke="#d9a441" stroke-width="2" stroke-linecap="round"/><line x1="42.849813802408136" y1="52.479975" x2="48.742619952732916" y2="46.1380923" stroke="#d9a441" stroke-width="2" stroke-linecap="round"/><line x1="48.742619952732916" y1="46.1380923" x2="59.2600048514603" y2="48.17621090000001" stroke="#d9a441" stroke-width="2" stroke-linecap="round"/><line x1="59.2600048514603" y1="48.17621090000001" x2="67.40527061791059" y2="50.141918600000004" stroke="#d9a441" stroke-width="2" stroke-linecap="round"/><line x1="67.40527061791059" y1="50.141918600000004" x2="73.83909471175336" y2="60.804614099999995" stroke="#d9a441" stroke-width="2" stroke-linecap="round"/>
-    <circle cx="29.208628961130852" cy="37.1733109" r="3.885" fill="#d9a441"/><circle cx="28.694567102603813" cy="47.37346089999999" r="3.4499999999999997" fill="#d9a441"/><circle cx="42.849813802408136" cy="52.479975" r="3.3975" fill="#d9a441"/><circle cx="48.742619952732916" cy="46.1380923" r="2.745" fill="#d9a441"/><circle cx="59.2600048514603" cy="48.17621090000001" r="3.9" fill="#d9a441"/><circle cx="67.40527061791059" cy="50.141918600000004" r="3.525" fill="#d9a441"/><circle cx="73.83909471175336" cy="60.804614099999995" r="3.8325" fill="#7db3ff"/>
-    <circle cx="87" cy="38" r="3.6" fill="#d9a441"/>
+    <defs><linearGradient id="brand-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1a3a6e"/><stop offset="100%" stop-color="#0a1a36"/>
+    </linearGradient></defs>
+    <rect x="2" y="2" width="96" height="96" rx="22" fill="url(#brand-sky)"/>
+    <path d="M50 8 L53.4 21.6 L67 25 L53.4 28.4 L50 42 L46.6 28.4 L33 25 L46.6 21.6Z" fill="#e0aa3e"/>
+    <path d="M23 24 L24.2 28.8 L29 30 L24.2 31.2 L23 36 L21.8 31.2 L17 30 L21.8 28.8Z" fill="#7db3ff"/>
+    <path d="M79 15 L80 19 L84 20 L80 21 L79 25 L78 21 L74 20 L78 19Z" fill="#7db3ff"/>
+    <path d="M74 44 L74.8 47.2 L78 48 L74.8 48.8 L74 52 L73.2 48.8 L70 48 L73.2 47.2Z" fill="#7db3ff"/>
+    <path d="M50 39v5" stroke="#f7f1de" stroke-width="4" stroke-linecap="round"/>
+    <path d="M39 50q0-6 6-6h10q6 0 6 6v28q0 6-6 6H45q-6 0-6-6Z" fill="#ffffff"/>
+    <path d="M39 52q5 7 10 0q5 7 12 0v-2q0-6-6-6H45q-6 0-6 6Z" fill="#7db3ff"/>
   </g>
 </svg>
