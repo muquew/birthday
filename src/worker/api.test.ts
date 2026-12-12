@@ -1,52 +1,24 @@
-import type { Server } from "node:http";
-import type { AddressInfo } from "node:net";
-import type { Express } from "express";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { DatabaseSync } from "node:sqlite";
+import { beforeAll, describe, expect, it } from "vitest";
+import app from "./index.js";
+import type { Env } from "./env.js";
 
-type JsonResponse<T> = {
-  status: number;
-  headers: Headers;
-  body: T;
-};
+type JsonResponse<T> = { status: number; headers: Headers; body: T };
 
-const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "xingxing-api-test-"));
-let server: Server;
-let baseUrl = "";
 let adminCookie = "";
+const env = makeEnv();
 
 describe.sequential("admin API integration", () => {
   beforeAll(async () => {
-    vi.resetModules();
-    process.env.DATABASE_PATH = path.join(tempRoot, "birthday.sqlite");
-    process.env.SEED_SAMPLE_DATA = "false";
-    process.env.ADMIN_USERNAME = "admin";
-    process.env.ADMIN_PASSWORD = "admin123456";
-    process.env.SESSION_SECRET = "test-session-secret-with-enough-length";
-
-    const { createServerApp } = await import("./app.js");
-    server = await listen(createServerApp());
-    const address = server.address() as AddressInfo;
-    baseUrl = `http://127.0.0.1:${address.port}/xingxing/api`;
-
     const login = await requestJson<{ user: { username: string } }>("/auth/login", {
       method: "POST",
-      body: {
-        username: "admin",
-        password: "admin123456"
-      },
+      body: { username: "admin", password: "admin123456" },
       auth: false
     });
     expect(login.status).toBe(200);
     expect(login.body.user.username).toBe("admin");
     adminCookie = login.headers.get("set-cookie")?.split(";")[0] ?? "";
     expect(adminCookie).toContain("xingxing_admin_session=");
-  });
-
-  afterAll(async () => {
-    await closeServer();
   });
 
   it("rejects header-only CSV and empty JSON imports with explicit preview errors", async () => {
@@ -482,51 +454,59 @@ describe.sequential("admin API integration", () => {
   });
 });
 
-function listen(app: Express): Promise<Server> {
-  return new Promise((resolve) => {
-    const nextServer = app.listen(0, "127.0.0.1", () => resolve(nextServer));
-  });
-}
 
-function closeServer(): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (!server.listening) {
-      resolve();
-      return;
-    }
-    server.close((error) => {
-      if (error) {
-        reject(error);
-        return;
+function makeEnv(): Env {
+  const sqlite = new DatabaseSync(":memory:");
+  const wrap = (sql: string, params: unknown[] = []): D1PreparedStatement =>
+    ({
+      bind: (...values: unknown[]) => wrap(sql, values),
+      first: async () => sqlite.prepare(sql).get(...(params as never[])) ?? null,
+      all: async () => ({ results: sqlite.prepare(sql).all(...(params as never[])) }),
+      run: async () => {
+        const result = sqlite.prepare(sql).run(...(params as never[]));
+        return { meta: { changes: Number(result.changes) } };
       }
-      resolve();
-    });
-  });
+    }) as unknown as D1PreparedStatement;
+  const db = {
+    prepare: (sql: string) => wrap(sql),
+    batch: async (statements: D1PreparedStatement[]) => {
+      sqlite.exec("BEGIN");
+      try {
+        const out = [];
+        for (const statement of statements) out.push(await statement.run());
+        sqlite.exec("COMMIT");
+        return out;
+      } catch (error) {
+        sqlite.exec("ROLLBACK");
+        throw error;
+      }
+    }
+  } as unknown as D1Database;
+  return {
+    DB: db,
+    ASSETS: { fetch: async () => new Response("not found", { status: 404 }) } as Fetcher,
+    ADMIN_USERNAME: "admin",
+    ADMIN_PASSWORD: "admin123456",
+    SESSION_SECRET: "test-session-secret-at-least-24-chars",
+    SEED_SAMPLE_DATA: "false"
+  };
 }
 
 async function requestJson<T>(
   route: string,
-  options: {
-    method?: string;
-    body?: unknown;
-    auth?: boolean;
-  } = {}
+  options: { method?: string; body?: unknown; auth?: boolean } = {}
 ): Promise<JsonResponse<T>> {
   const headers = new Headers();
-  if (options.body !== undefined) {
-    headers.set("content-type", "application/json");
-  }
-  if (options.auth !== false && adminCookie) {
-    headers.set("cookie", adminCookie);
-  }
-  const response = await fetch(`${baseUrl}${route}`, {
-    method: options.method ?? "GET",
-    headers,
-    body: options.body === undefined ? undefined : JSON.stringify(options.body)
-  });
-  return {
-    status: response.status,
-    headers: response.headers,
-    body: (await response.json()) as T
-  };
+  if (options.body !== undefined) headers.set("content-type", "application/json");
+  if (options.auth !== false && adminCookie) headers.set("cookie", adminCookie);
+  const response = await app.request(
+    `http://localhost/xingxing/api${route}`,
+    {
+      method: options.method ?? "GET",
+      headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body)
+    },
+    env
+  );
+  return { status: response.status, headers: response.headers, body: (await response.json()) as T };
 }

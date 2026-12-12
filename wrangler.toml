@@ -1,0 +1,29 @@
+name = "xingxing-birthday"
+main = "src/worker/index.ts"
+compatibility_date = "2026-12-01"
+
+# birthday.muquew.com serves this Worker; the site itself lives under
+# /xingxing so sibling sites can share the hostname later.
+routes = [{ pattern = "birthday.muquew.com", custom_domain = true }]
+
+[assets]
+directory = "dist"
+binding = "ASSETS"
+html_handling = "none"
+run_worker_first = true
+
+[vars]
+ADMIN_USERNAME = "admin"
+SEED_SAMPLE_DATA = "false"
+
+# Secrets (set with `wrangler secret put`, never commit):
+#   ADMIN_PASSWORD   - used only to create the first admin user
+#   SESSION_SECRET   - long random string signing session cookies
+
+[[d1_databases]]
+binding = "DB"
+database_name = "xingxing-birthday"
+# Placeholder: replace with the id printed by
+# `wrangler d1 create xingxing-birthday` before first deploy.
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"

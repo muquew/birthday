@@ -1,21 +1,21 @@
-import express from "express";
-import { parse as parseCsv } from "csv-parse/sync";
-import { stringify as stringifyCsv } from "csv-stringify/sync";
+import { Hono, type Context, type Next } from "hono";
 import { z, ZodError } from "zod";
-import { login, logout, getCurrentAdmin, requireAdmin } from "./auth.js";
-import { config } from "./config.js";
+import { getCurrentAdmin, login, logout } from "./auth.js";
+import { parseCsv, stringifyCsv } from "./csv.js";
+import { ensureReady } from "./db.js";
+import type { AppEnv } from "./env.js";
 import {
+  appendBirthdays,
   batchDeleteBirthdays,
   batchSetBirthdayGroup,
   batchSetBirthdayVisibility,
   batchUpdateBirthdayTags,
-  appendBirthdays,
   createBirthday,
   deleteBirthday,
-  getBirthday,
-  listOperationLogs,
-  listBirthdays,
   DuplicateBirthdayError,
+  getBirthday,
+  listBirthdays,
+  listOperationLogs,
   recordOperationLog,
   replaceAllBirthdays,
   setBirthdayVisibility,
@@ -30,6 +30,7 @@ import {
   sortBirthdayViews
 } from "../shared/birthday.js";
 import { todayInTimeZone } from "../shared/date.js";
+import { BASE_PATH } from "../shared/types.js";
 import type {
   BirthdayInput,
   BirthdayRecord,
@@ -54,358 +55,311 @@ type ImportPreviewSeed = {
   errors?: string[];
 };
 
-export function createApiRouter() {
-  const router = express.Router();
+type Ctx = Context<AppEnv>;
 
-  router.use("/auth", createAuthRouter());
-  router.use("/public", createPublicRouter());
-  router.use("/admin", requireAdmin, createAdminRouter());
+export function createApiApp() {
+  const app = new Hono<AppEnv>();
 
-  router.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  app.use("*", async (c, next) => {
+    await ensureReady(c.env);
+    await next();
+  });
+
+  app.onError((error, c) => {
     if (error instanceof ZodError) {
-      res.status(400).json({
-        error: "数据校验失败",
-        details: error.issues.map((issue) => ({
-          path: issue.path.join("."),
-          message: issue.message
-        }))
-      });
-      return;
+      return c.json(
+        {
+          error: "数据校验失败",
+          details: error.issues.map((issue) => ({
+            path: issue.path.join("."),
+            message: issue.message
+          }))
+        },
+        400
+      );
     }
     if (error instanceof Error && error.message.includes("登录尝试过多")) {
-      res.status(429).json({ error: error.message });
-      return;
+      return c.json({ error: error.message }, 429);
     }
     if (error instanceof DuplicateBirthdayError) {
-      res.status(409).json({
-        error: error.message,
-        duplicate: adminView(error.duplicate)
-      });
-      return;
+      return c.json({ error: error.message, duplicate: adminView(error.duplicate) }, 409);
     }
     console.error(error);
-    res.status(500).json({ error: "服务器内部错误" });
+    return c.json({ error: "服务器内部错误" }, 500);
   });
 
-  return router;
-}
-
-function createAuthRouter() {
-  const router = express.Router();
-
-  router.post("/login", (req, res, next) => {
-    try {
-      const parsed = loginSchema.parse(req.body);
-      const result = login(parsed.username, parsed.password, req.ip ?? "unknown");
-      if (!result) {
-        res.status(401).json({ error: "用户名或密码错误" });
-        return;
-      }
-      res.setHeader("Set-Cookie", result.cookie);
-      res.json({ user: result.user });
-    } catch (error) {
-      next(error);
-    }
+  // --- auth ---
+  app.post("/auth/login", async (c) => {
+    const body = await readJson(c);
+    const parsed = loginSchema.parse(body);
+    const ip = c.req.header("cf-connecting-ip") ?? "unknown";
+    const result = await login(c.env, c.req.raw, parsed.username, parsed.password, ip);
+    if (!result) return c.json({ error: "用户名或密码错误" }, 401);
+    c.header("Set-Cookie", result.cookie);
+    return c.json({ user: result.user });
   });
 
-  router.post("/logout", (req, res) => {
-    res.setHeader("Set-Cookie", logout(req));
-    res.json({ ok: true });
+  app.post("/auth/logout", async (c) => {
+    c.header("Set-Cookie", await logout(c.env, c.req.raw));
+    return c.json({ ok: true });
   });
 
-  router.get("/me", (req, res) => {
-    const user = getCurrentAdmin(req);
-    if (!user) {
-      res.json({ user: null });
-      return;
-    }
-    res.json({ user });
+  app.get("/auth/me", async (c) => {
+    const user = await getCurrentAdmin(c.env, c.req.raw);
+    return c.json({ user: user ?? null });
   });
 
-  return router;
-}
+  // --- public ---
+  app.get("/public/today", (c) => c.json({ today: makeTodayInfo() }));
 
-function createPublicRouter() {
-  const router = express.Router();
+  app.get("/public/birthdays", async (c) =>
+    c.json({ birthdays: await publicViews(c.env.DB) })
+  );
 
-  router.get("/today", (_req, res) => {
-    res.json({ today: makeTodayInfo() });
+  app.get("/public/birthdays/today", async (c) => {
+    const birthdays = (await publicViews(c.env.DB)).filter(
+      (view) => view.occurrence?.daysUntil === 0
+    );
+    return c.json({ birthdays });
   });
 
-  router.get("/birthdays", (_req, res) => {
-    res.json({ birthdays: publicViews() });
-  });
-
-  router.get("/birthdays/today", (_req, res) => {
-    const birthdays = publicViews().filter((view) => view.occurrence?.daysUntil === 0);
-    res.json({ birthdays });
-  });
-
-  router.get("/birthdays/upcoming", (req, res) => {
-    const settings = getSiteSettings();
-    const days = clampNumber(Number(req.query.days ?? settings.defaultUpcomingDays), 1, 366);
-    const birthdays = publicViews().filter((view) => {
+  app.get("/public/birthdays/upcoming", async (c) => {
+    const settings = await getSiteSettings(c.env.DB);
+    const days = clampNumber(
+      Number(c.req.query("days") ?? settings.defaultUpcomingDays),
+      1,
+      366
+    );
+    const birthdays = (await publicViews(c.env.DB)).filter((view) => {
       const daysUntil = view.occurrence?.daysUntil;
       return typeof daysUntil === "number" && daysUntil >= 0 && daysUntil <= days;
     });
-    res.json({ birthdays, days });
+    return c.json({ birthdays, days });
   });
 
-  router.get("/settings", (_req, res) => {
-    res.json({
-      basePath: config.basePath,
-      ...getSiteSettings()
+  app.get("/public/settings", async (c) =>
+    c.json({ basePath: BASE_PATH, ...(await getSiteSettings(c.env.DB)) })
+  );
+
+  // --- admin ---
+  const admin = new Hono<AppEnv>();
+  admin.use("*", requireAdmin);
+
+  admin.get("/birthdays", async (c) => c.json({ birthdays: await adminViews(c.env.DB) }));
+
+  admin.get("/data-audit", async (c) =>
+    c.json({ audit: buildDataAuditReport(await adminViews(c.env.DB)) })
+  );
+
+  admin.post("/birthdays/preview", async (c) => {
+    const parsed = birthdayInputSchema.parse(await readJson(c));
+    const previewRecord: BirthdayRecord = {
+      id: "preview",
+      ...parsed,
+      isLeapMonth: parsed.isLeapMonth ?? false,
+      displayAge: parsed.displayAge ?? false,
+      tags: parsed.tags ?? [],
+      visible: parsed.visible ?? true,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      updatedBy: c.get("adminUser").username
+    };
+    return c.json({ birthday: adminView(previewRecord) });
+  });
+
+  admin.post("/birthdays", async (c) => {
+    const body = (await readJson(c)) as Record<string, unknown>;
+    const birthday = await createBirthday(c.env.DB, body as BirthdayInput, c.get("adminUser"), {
+      allowDuplicate: parseBooleanOption(body.allowDuplicate)
     });
+    return c.json({ birthday: adminView(birthday) }, 201);
   });
 
-  return router;
-}
-
-function createAdminRouter() {
-  const router = express.Router();
-
-  router.get("/birthdays", (_req, res) => {
-    res.json({ birthdays: adminViews() });
+  admin.get("/birthdays/:id", async (c) => {
+    const birthday = await getBirthday(c.env.DB, c.req.param("id"));
+    if (!birthday) return c.json({ error: "记录不存在" }, 404);
+    return c.json({ birthday: adminView(birthday) });
   });
 
-  router.get("/data-audit", (_req, res) => {
-    res.json({ audit: buildDataAuditReport(adminViews()) });
+  admin.put("/birthdays/:id", async (c) => {
+    const body = (await readJson(c)) as Record<string, unknown>;
+    const birthday = await updateBirthday(
+      c.env.DB,
+      c.req.param("id"),
+      body as Partial<BirthdayInput>,
+      c.get("adminUser"),
+      { allowDuplicate: parseBooleanOption(body.allowDuplicate) }
+    );
+    if (!birthday) return c.json({ error: "记录不存在" }, 404);
+    return c.json({ birthday: adminView(birthday) });
   });
 
-  router.post("/birthdays/preview", (req, res, next) => {
-    try {
-      const parsed = birthdayInputSchema.parse(req.body);
-      const previewRecord: BirthdayRecord = {
-        id: "preview",
-        ...parsed,
-        isLeapMonth: parsed.isLeapMonth ?? false,
-        displayAge: parsed.displayAge ?? false,
-        tags: parsed.tags ?? [],
-        visible: parsed.visible ?? true,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        updatedBy: req.adminUser?.username
-      };
-      res.json({ birthday: adminView(previewRecord) });
-    } catch (error) {
-      next(error);
+  admin.delete("/birthdays/:id", async (c) => {
+    const deleted = await deleteBirthday(c.env.DB, c.req.param("id"), c.get("adminUser"));
+    if (!deleted) return c.json({ error: "记录不存在" }, 404);
+    return c.json({ ok: true });
+  });
+
+  admin.post("/birthdays/:id/visibility", async (c) => {
+    const parsed = z.object({ visible: z.boolean() }).parse(await readJson(c));
+    const birthday = await setBirthdayVisibility(
+      c.env.DB,
+      c.req.param("id"),
+      parsed.visible,
+      c.get("adminUser")
+    );
+    if (!birthday) return c.json({ error: "记录不存在" }, 404);
+    return c.json({ birthday: adminView(birthday) });
+  });
+
+  admin.post("/birthdays/batch", async (c) => {
+    const parsed = birthdayBatchSchema.parse(await readJson(c));
+    const actor = c.get("adminUser");
+    if (parsed.action === "delete") {
+      const deleted = await batchDeleteBirthdays(c.env.DB, parsed.ids, actor);
+      return c.json({ birthdays: deleted.map(adminView), count: deleted.length });
     }
-  });
-
-  router.post("/birthdays", (req, res, next) => {
-    try {
-      const birthday = createBirthday(req.body, req.adminUser, {
-        allowDuplicate: parseBooleanOption(req.body.allowDuplicate)
-      });
-      res.status(201).json({ birthday: adminView(birthday) });
-    } catch (error) {
-      next(error);
-    }
-  });
-
-  router.get("/birthdays/:id", (req, res) => {
-    const birthday = getBirthday(req.params.id);
-    if (!birthday) {
-      res.status(404).json({ error: "记录不存在" });
-      return;
-    }
-    res.json({ birthday: adminView(birthday) });
-  });
-
-  router.put("/birthdays/:id", (req, res, next) => {
-    try {
-      const birthday = updateBirthday(req.params.id, req.body, req.adminUser, {
-        allowDuplicate: parseBooleanOption(req.body.allowDuplicate)
-      });
-      if (!birthday) {
-        res.status(404).json({ error: "记录不存在" });
-        return;
-      }
-      res.json({ birthday: adminView(birthday) });
-    } catch (error) {
-      next(error);
-    }
-  });
-
-  router.delete("/birthdays/:id", (req, res) => {
-    const deleted = deleteBirthday(req.params.id, req.adminUser);
-    if (!deleted) {
-      res.status(404).json({ error: "记录不存在" });
-      return;
-    }
-    res.json({ ok: true });
-  });
-
-  router.post("/birthdays/:id/visibility", (req, res, next) => {
-    try {
-      const parsed = z.object({ visible: z.boolean() }).parse(req.body);
-      const birthday = setBirthdayVisibility(req.params.id, parsed.visible, req.adminUser);
-      if (!birthday) {
-        res.status(404).json({ error: "记录不存在" });
-        return;
-      }
-      res.json({ birthday: adminView(birthday) });
-    } catch (error) {
-      next(error);
-    }
-  });
-
-  router.post("/birthdays/batch", (req, res, next) => {
-    try {
-      const parsed = birthdayBatchSchema.parse(req.body);
-      if (parsed.action === "delete") {
-        const deleted = batchDeleteBirthdays(parsed.ids, req.adminUser);
-        res.json({ birthdays: deleted.map(adminView), count: deleted.length });
-        return;
-      }
-      if (parsed.action === "setGroup" || parsed.action === "clearGroup") {
-        const birthdays = batchSetBirthdayGroup(
-          parsed.ids,
-          parsed.action === "setGroup" ? parsed.group : undefined,
-          req.adminUser
-        );
-        res.json({ birthdays: birthdays.map(adminView), count: birthdays.length });
-        return;
-      }
-      if (
-        parsed.action === "addTags" ||
-        parsed.action === "removeTags" ||
-        parsed.action === "clearTags"
-      ) {
-        const birthdays = batchUpdateBirthdayTags(
-          parsed.ids,
-          parsed.action === "clearTags" ? [] : parsed.tags,
-          parsed.action === "addTags" ? "add" : parsed.action === "removeTags" ? "remove" : "clear",
-          req.adminUser
-        );
-        res.json({ birthdays: birthdays.map(adminView), count: birthdays.length });
-        return;
-      }
-      const birthdays = batchSetBirthdayVisibility(
+    if (parsed.action === "setGroup" || parsed.action === "clearGroup") {
+      const birthdays = await batchSetBirthdayGroup(
+        c.env.DB,
         parsed.ids,
-        parsed.action === "show",
-        req.adminUser
+        parsed.action === "setGroup" ? parsed.group : undefined,
+        actor
       );
-      res.json({ birthdays: birthdays.map(adminView), count: birthdays.length });
-    } catch (error) {
-      next(error);
+      return c.json({ birthdays: birthdays.map(adminView), count: birthdays.length });
     }
-  });
-
-  router.post("/import/csv", (req, res, next) => {
-    try {
-      const csv = String(req.body.csv ?? "");
-      const dryRun = req.body.dryRun !== false;
-      const skipDuplicates = parseBooleanOption(req.body.skipDuplicates);
-      const preview = previewCsvImport(csv, { skipDuplicates });
-      if (dryRun) {
-        res.json({ preview });
-        return;
-      }
-      if (preview.invalidCount > 0) {
-        res.status(400).json({ error: "CSV 存在错误，未导入", preview });
-        return;
-      }
-      if (!skipDuplicates && hasDuplicateRows(preview)) {
-        res.status(409).json({ error: "CSV 存在重复记录，请先处理重复或选择跳过重复", preview });
-        return;
-      }
-      const inputs = importablePreviewInputs(preview);
-      const created = appendBirthdays(inputs, req.adminUser, { skipDuplicates });
-      recordOperationLog({
-        action: "import_csv_birthdays",
-        entityType: "birthday_batch",
-        actor: req.adminUser,
-        detail: { count: created.length, skipped: preview.skippedCount }
-      });
-      res.status(201).json({ created: created.map(adminView), preview });
-    } catch (error) {
-      next(error);
+    if (
+      parsed.action === "addTags" ||
+      parsed.action === "removeTags" ||
+      parsed.action === "clearTags"
+    ) {
+      const birthdays = await batchUpdateBirthdayTags(
+        c.env.DB,
+        parsed.ids,
+        parsed.action === "clearTags" ? [] : parsed.tags,
+        parsed.action === "addTags" ? "add" : parsed.action === "removeTags" ? "remove" : "clear",
+        actor
+      );
+      return c.json({ birthdays: birthdays.map(adminView), count: birthdays.length });
     }
+    const birthdays = await batchSetBirthdayVisibility(
+      c.env.DB,
+      parsed.ids,
+      parsed.action === "show",
+      actor
+    );
+    return c.json({ birthdays: birthdays.map(adminView), count: birthdays.length });
   });
 
-  router.post("/import/json", (req, res, next) => {
-    try {
-      const json = String(req.body.json ?? "");
-      const dryRun = req.body.dryRun !== false;
-      const mode = parseJsonImportMode(req.body.mode);
-      const skipDuplicates = parseBooleanOption(req.body.skipDuplicates);
-      const preview = previewJsonImport(json, mode, { skipDuplicates });
-      if (dryRun) {
-        res.json({ preview, mode });
-        return;
-      }
-      if (preview.invalidCount > 0) {
-        res.status(400).json({ error: "JSON 存在错误，未导入", preview, mode });
-        return;
-      }
-      if (!skipDuplicates && hasDuplicateRows(preview)) {
-        res.status(409).json({ error: "JSON 存在重复记录，请先处理重复或选择跳过重复", preview, mode });
-        return;
-      }
-      const inputs = importablePreviewInputs(preview);
-      const records =
-        mode === "replace"
-          ? replaceAllBirthdays(inputs, req.adminUser, { log: false, skipDuplicates })
-          : appendBirthdays(inputs, req.adminUser, { skipDuplicates });
-      recordOperationLog({
-        action: mode === "replace" ? "import_json_replace" : "import_json_append",
-        entityType: "birthday_batch",
-        actor: req.adminUser,
-        detail: { count: records.length, skipped: preview.skippedCount }
-      });
-      res.status(201).json({ created: records.map(adminView), preview, mode });
-    } catch (error) {
-      next(error);
+  admin.post("/import/csv", async (c) => {
+    const body = (await readJson(c)) as Record<string, unknown>;
+    const csv = String(body.csv ?? "");
+    const dryRun = body.dryRun !== false;
+    const skipDuplicates = parseBooleanOption(body.skipDuplicates);
+    const preview = await previewCsvImport(c.env.DB, csv, { skipDuplicates });
+    if (dryRun) return c.json({ preview });
+    if (preview.invalidCount > 0) {
+      return c.json({ error: "CSV 存在错误，未导入", preview }, 400);
     }
-  });
-
-  router.get("/export.csv", (_req, res) => {
-    const records = listBirthdays(true);
-    const csv = stringifyCsv(records.map(recordToCsvRow), { header: true });
-    res.setHeader("Content-Type", "text/csv; charset=utf-8");
-    res.setHeader("Content-Disposition", "attachment; filename=\"birthdays.csv\"");
-    res.send(csv);
-  });
-
-  router.get("/export.json", (_req, res) => {
-    res.setHeader("Content-Disposition", "attachment; filename=\"birthdays.json\"");
-    res.json({ birthdays: listBirthdays(true) });
-  });
-
-  router.get("/settings", (_req, res) => {
-    res.json({ settings: getSiteSettings() });
-  });
-
-  router.put("/settings", (req, res, next) => {
-    try {
-      const parsed = siteSettingsSchema.parse(req.body);
-      const previous = getSiteSettings();
-      const settings = updateSiteSettings(parsed);
-      recordOperationLog({
-        action: "update_settings",
-        entityType: "site_settings",
-        actor: req.adminUser,
-        detail: siteSettingsChangeDetail(previous, settings)
-      });
-      res.json({ settings });
-    } catch (error) {
-      next(error);
+    if (!skipDuplicates && hasDuplicateRows(preview)) {
+      return c.json({ error: "CSV 存在重复记录，请先处理重复或选择跳过重复", preview }, 409);
     }
+    const created = await appendBirthdays(c.env.DB, importablePreviewInputs(preview), c.get("adminUser"), {
+      skipDuplicates
+    });
+    await recordOperationLog(c.env.DB, {
+      action: "import_csv_birthdays",
+      entityType: "birthday_batch",
+      actor: c.get("adminUser"),
+      detail: { count: created.length, skipped: preview.skippedCount }
+    });
+    return c.json({ created: created.map(adminView), preview }, 201);
   });
 
-  router.get("/operation-logs", (req, res) => {
-    const limit = clampNumber(Number(req.query.limit ?? 80), 1, 200);
-    res.json({ logs: listOperationLogs(limit) });
+  admin.post("/import/json", async (c) => {
+    const body = (await readJson(c)) as Record<string, unknown>;
+    const json = String(body.json ?? "");
+    const dryRun = body.dryRun !== false;
+    const mode = parseJsonImportMode(body.mode);
+    const skipDuplicates = parseBooleanOption(body.skipDuplicates);
+    const preview = await previewJsonImport(c.env.DB, json, mode, { skipDuplicates });
+    if (dryRun) return c.json({ preview, mode });
+    if (preview.invalidCount > 0) {
+      return c.json({ error: "JSON 存在错误，未导入", preview, mode }, 400);
+    }
+    if (!skipDuplicates && hasDuplicateRows(preview)) {
+      return c.json({ error: "JSON 存在重复记录，请先处理重复或选择跳过重复", preview, mode }, 409);
+    }
+    const inputs = importablePreviewInputs(preview);
+    const records =
+      mode === "replace"
+        ? await replaceAllBirthdays(c.env.DB, inputs, c.get("adminUser"), {
+            log: false,
+            skipDuplicates
+          })
+        : await appendBirthdays(c.env.DB, inputs, c.get("adminUser"), { skipDuplicates });
+    await recordOperationLog(c.env.DB, {
+      action: mode === "replace" ? "import_json_replace" : "import_json_append",
+      entityType: "birthday_batch",
+      actor: c.get("adminUser"),
+      detail: { count: records.length, skipped: preview.skippedCount }
+    });
+    return c.json({ created: records.map(adminView), preview, mode }, 201);
   });
 
-  return router;
+  admin.get("/export.csv", async (c) => {
+    const records = await listBirthdays(c.env.DB, true);
+    c.header("Content-Type", "text/csv; charset=utf-8");
+    c.header("Content-Disposition", 'attachment; filename="birthdays.csv"');
+    return c.body(stringifyCsv(records.map(recordToCsvRow)));
+  });
+
+  admin.get("/export.json", async (c) => {
+    c.header("Content-Disposition", 'attachment; filename="birthdays.json"');
+    return c.json({ birthdays: await listBirthdays(c.env.DB, true) });
+  });
+
+  admin.get("/settings", async (c) => c.json({ settings: await getSiteSettings(c.env.DB) }));
+
+  admin.put("/settings", async (c) => {
+    const parsed = siteSettingsSchema.parse(await readJson(c));
+    const previous = await getSiteSettings(c.env.DB);
+    const settings = await updateSiteSettings(c.env.DB, parsed);
+    await recordOperationLog(c.env.DB, {
+      action: "update_settings",
+      entityType: "site_settings",
+      actor: c.get("adminUser"),
+      detail: siteSettingsChangeDetail(previous, settings)
+    });
+    return c.json({ settings });
+  });
+
+  admin.get("/operation-logs", async (c) => {
+    const limit = clampNumber(Number(c.req.query("limit") ?? 80), 1, 200);
+    return c.json({ logs: await listOperationLogs(c.env.DB, limit) });
+  });
+
+  app.route("/admin", admin);
+  return app;
 }
 
-function publicViews() {
+async function requireAdmin(c: Ctx, next: Next) {
+  const user = await getCurrentAdmin(c.env, c.req.raw);
+  if (!user) return c.json({ error: "未登录或登录已过期" }, 401);
+  c.set("adminUser", user);
+  await next();
+}
+
+async function readJson(c: Ctx): Promise<unknown> {
+  const text = await c.req.text();
+  if (text.length > 3 * 1024 * 1024) throw new Error("请求体过大");
+  return text ? JSON.parse(text) : {};
+}
+
+async function publicViews(db: D1Database) {
   const today = todayInTimeZone();
   return sortBirthdayViews(
-    listBirthdays(false).map((record) => makeBirthdayView(record, today))
+    (await listBirthdays(db, false)).map((record) => makeBirthdayView(record, today))
   ).map(toPublicView);
 }
 
@@ -414,18 +368,15 @@ function makeTodayInfo() {
   const date = new Date(Date.UTC(today.year, today.month - 1, today.day));
   return {
     solarText: `${today.year}年${today.month}月${today.day}日`,
-    weekday: new Intl.DateTimeFormat("zh-CN", {
-      timeZone: "UTC",
-      weekday: "long"
-    }).format(date),
+    weekday: new Intl.DateTimeFormat("zh-CN", { timeZone: "UTC", weekday: "long" }).format(date),
     lunarText: formatLunarDate(today)
   };
 }
 
-function adminViews() {
+async function adminViews(db: D1Database) {
   const today = todayInTimeZone();
   return sortBirthdayViews(
-    listBirthdays(true).map((record) => makeBirthdayView(record, today))
+    (await listBirthdays(db, true)).map((record) => makeBirthdayView(record, today))
   );
 }
 
@@ -609,8 +560,8 @@ function toPublicView(view: BirthdayView) {
   };
 }
 
-function previewCsvImport(csv: string, options: { skipDuplicates?: boolean } = {}): ImportPreview {
-  const existing = listBirthdays(true);
+async function previewCsvImport(db: D1Database, csv: string, options: { skipDuplicates?: boolean } = {}): Promise<ImportPreview> {
+  const existing = await listBirthdays(db, true);
   const duplicateMap = new Map(existing.map((record) => [birthdayIdentity(record), record]));
 
   if (!csv.trim()) {
@@ -619,12 +570,7 @@ function previewCsvImport(csv: string, options: { skipDuplicates?: boolean } = {
 
   let rows: Record<string, string>[];
   try {
-    rows = parseCsv(csv, {
-      bom: true,
-      columns: true,
-      skip_empty_lines: true,
-      trim: true
-    }) as Record<string, string>[];
+    rows = parseCsv(csv);
   } catch {
     return invalidImportPreview("CSV 解析失败，请检查表头、逗号和引号是否完整");
   }
@@ -645,11 +591,12 @@ function previewCsvImport(csv: string, options: { skipDuplicates?: boolean } = {
   return buildImportPreview(previewRows);
 }
 
-function previewJsonImport(
+async function previewJsonImport(
+  db: D1Database,
   json: string,
   mode: JsonImportMode,
   options: { skipDuplicates?: boolean } = {}
-): ImportPreview {
+): Promise<ImportPreview> {
   if (!json.trim()) {
     return invalidImportPreview("JSON 内容为空");
   }
@@ -677,7 +624,7 @@ function previewJsonImport(
 
   const duplicateMap =
     mode === "append"
-      ? new Map(listBirthdays(true).map((record) => [birthdayIdentity(record), record]))
+      ? new Map((await listBirthdays(db, true)).map((record) => [birthdayIdentity(record), record]))
       : new Map<string, BirthdayRecord>();
   const previewRows = previewImportRows(
     source.map((row, index) => ({

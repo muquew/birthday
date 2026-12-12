@@ -1,5 +1,3 @@
-import type { DatabaseSync } from "node:sqlite";
-import { randomUUID } from "node:crypto";
 import type {
   AdminOperationLog,
   BirthdayInput,
@@ -7,7 +5,6 @@ import type {
 } from "../shared/types.js";
 import { birthdayIdentity } from "../shared/birthday.js";
 import { birthdayInputSchema, birthdayUpdateSchema } from "../shared/validation.js";
-import { getDb } from "./db.js";
 import type { AdminUser } from "./auth.js";
 
 type BirthdayRow = {
@@ -58,7 +55,6 @@ type WriteOptions = {
 
 export class DuplicateBirthdayError extends Error {
   duplicate: BirthdayRecord;
-
   constructor(duplicate: BirthdayRecord, message = "已存在同名同日期生日记录") {
     super(message);
     this.name = "DuplicateBirthdayError";
@@ -66,33 +62,41 @@ export class DuplicateBirthdayError extends Error {
   }
 }
 
-export function listBirthdays(includeHidden = true): BirthdayRecord[] {
+export async function listBirthdays(
+  db: D1Database,
+  includeHidden = true
+): Promise<BirthdayRecord[]> {
   const sql = includeHidden
     ? "SELECT * FROM birthday_people ORDER BY name COLLATE NOCASE"
     : "SELECT * FROM birthday_people WHERE visible = 1 ORDER BY name COLLATE NOCASE";
-  return (getDb().prepare(sql).all() as BirthdayRow[]).map(rowToRecord);
+  const { results } = await db.prepare(sql).all<BirthdayRow>();
+  return results.map(rowToRecord);
 }
 
-export function getBirthday(id: string): BirthdayRecord | undefined {
-  const row = getDb()
+export async function getBirthday(
+  db: D1Database,
+  id: string
+): Promise<BirthdayRecord | undefined> {
+  const row = await db
     .prepare("SELECT * FROM birthday_people WHERE id = ?")
-    .get(id) as BirthdayRow | undefined;
+    .bind(id)
+    .first<BirthdayRow>();
   return row ? rowToRecord(row) : undefined;
 }
 
-export function createBirthday(
+export async function createBirthday(
+  db: D1Database,
   input: BirthdayInput,
   actor?: AdminUser,
   options: WriteOptions = {}
-): BirthdayRecord {
+): Promise<BirthdayRecord> {
   const parsed = birthdayInputSchema.parse(input);
-  assertDuplicatePolicy(parsed, options);
-  const id = randomUUID();
-  insertParsed(getDb(), parsed, actor?.username, id);
-
-  const record = getBirthday(id)!;
+  await assertDuplicatePolicy(db, parsed, options);
+  const id = crypto.randomUUID();
+  await insertStatement(db, parsed, actor?.username, id).run();
+  const record = (await getBirthday(db, id))!;
   if (options.log !== false) {
-    recordOperationLog({
+    await recordOperationLog(db, {
       action: "create_birthday",
       entityType: "birthday",
       entityId: record.id,
@@ -104,41 +108,27 @@ export function createBirthday(
   return record;
 }
 
-export function updateBirthday(
+export async function updateBirthday(
+  db: D1Database,
   id: string,
   input: Partial<BirthdayInput>,
   actor?: AdminUser,
   options: WriteOptions = {}
-): BirthdayRecord | undefined {
-  const existing = getBirthday(id);
-  if (!existing) {
-    return undefined;
-  }
-
+): Promise<BirthdayRecord | undefined> {
+  const existing = await getBirthday(db, id);
+  if (!existing) return undefined;
   const merged = birthdayUpdateSchema.parse({ ...existing, ...input });
-  assertDuplicatePolicy(merged, options, id);
-  const now = new Date().toISOString();
-
-  getDb()
+  await assertDuplicatePolicy(db, merged, options, id);
+  await db
     .prepare(
       `UPDATE birthday_people SET
-        name = ?,
-        calendar_type = ?,
-        year = ?,
-        month = ?,
-        day = ?,
-        is_leap_month = ?,
-        leap_month_policy = ?,
-        display_age = ?,
-        person_group = ?,
-        tags_json = ?,
-        note = ?,
-        visible = ?,
-        updated_at = ?,
-        updated_by = ?
+        name = ?, calendar_type = ?, year = ?, month = ?, day = ?,
+        is_leap_month = ?, leap_month_policy = ?, display_age = ?,
+        person_group = ?, tags_json = ?, note = ?, visible = ?,
+        updated_at = ?, updated_by = ?
        WHERE id = ?`
     )
-    .run(
+    .bind(
       merged.name ?? existing.name,
       merged.calendarType ?? existing.calendarType,
       merged.year ?? null,
@@ -151,14 +141,14 @@ export function updateBirthday(
       JSON.stringify(merged.tags ?? []),
       merged.note ?? null,
       merged.visible ? 1 : 0,
-      now,
+      new Date().toISOString(),
       actor?.username ?? null,
       id
-    );
-
-  const record = getBirthday(id);
+    )
+    .run();
+  const record = await getBirthday(db, id);
   if (record) {
-    recordOperationLog({
+    await recordOperationLog(db, {
       action: "update_birthday",
       entityType: "birthday",
       entityId: record.id,
@@ -170,16 +160,16 @@ export function updateBirthday(
   return record;
 }
 
-export function deleteBirthday(id: string, actor?: AdminUser): boolean {
-  const existing = getBirthday(id);
-  if (!existing) {
-    return false;
-  }
-  const result = getDb()
-    .prepare("DELETE FROM birthday_people WHERE id = ?")
-    .run(id);
-  if (result.changes > 0) {
-    recordOperationLog({
+export async function deleteBirthday(
+  db: D1Database,
+  id: string,
+  actor?: AdminUser
+): Promise<boolean> {
+  const existing = await getBirthday(db, id);
+  if (!existing) return false;
+  const result = await db.prepare("DELETE FROM birthday_people WHERE id = ?").bind(id).run();
+  if (result.meta.changes > 0) {
+    await recordOperationLog(db, {
       action: "delete_birthday",
       entityType: "birthday",
       entityId: existing.id,
@@ -188,27 +178,23 @@ export function deleteBirthday(id: string, actor?: AdminUser): boolean {
       detail: { calendarType: existing.calendarType, month: existing.month, day: existing.day }
     });
   }
-  return result.changes > 0;
+  return result.meta.changes > 0;
 }
 
-export function setBirthdayVisibility(
+export async function setBirthdayVisibility(
+  db: D1Database,
   id: string,
   visible: boolean,
   actor?: AdminUser
-): BirthdayRecord | undefined {
-  const now = new Date().toISOString();
-  const result = getDb()
-    .prepare(
-      "UPDATE birthday_people SET visible = ?, updated_at = ?, updated_by = ? WHERE id = ?"
-    )
-    .run(visible ? 1 : 0, now, actor?.username ?? null, id);
-
-  if (result.changes === 0) {
-    return undefined;
-  }
-  const record = getBirthday(id);
+): Promise<BirthdayRecord | undefined> {
+  const result = await db
+    .prepare("UPDATE birthday_people SET visible = ?, updated_at = ?, updated_by = ? WHERE id = ?")
+    .bind(visible ? 1 : 0, new Date().toISOString(), actor?.username ?? null, id)
+    .run();
+  if (result.meta.changes === 0) return undefined;
+  const record = await getBirthday(db, id);
   if (record) {
-    recordOperationLog({
+    await recordOperationLog(db, {
       action: visible ? "show_birthday" : "hide_birthday",
       entityType: "birthday",
       entityId: record.id,
@@ -219,237 +205,205 @@ export function setBirthdayVisibility(
   return record;
 }
 
-export function batchSetBirthdayVisibility(
+async function batchUpdate(
+  db: D1Database,
   ids: string[],
-  visible: boolean,
-  actor?: AdminUser
-): BirthdayRecord[] {
-  const records = existingBirthdaysForIds(ids);
-  if (records.length === 0) {
-    return [];
-  }
-
-  const db = getDb();
-  const now = new Date().toISOString();
-  const statement = db.prepare(
-    "UPDATE birthday_people SET visible = ?, updated_at = ?, updated_by = ? WHERE id = ?"
+  sql: string,
+  values: (record: BirthdayRecord) => unknown[],
+  filter?: (record: BirthdayRecord) => boolean
+): Promise<BirthdayRecord[]> {
+  const records = (await existingBirthdaysForIds(db, ids)).filter(
+    (record) => !filter || filter(record)
   );
-  transaction(db, () => {
-    for (const record of records) {
-      statement.run(visible ? 1 : 0, now, actor?.username ?? null, record.id);
-    }
-  });
-
-  recordOperationLog({
-    action: visible ? "batch_show_birthday" : "batch_hide_birthday",
-    entityType: "birthday_batch",
-    actor,
-    detail: {
-      count: records.length,
-      names: records.slice(0, 8).map((record) => record.name)
-    }
-  });
-
-  return records
-    .map((record) => getBirthday(record.id))
-    .filter((record): record is BirthdayRecord => Boolean(record));
-}
-
-export function batchDeleteBirthdays(
-  ids: string[],
-  actor?: AdminUser
-): BirthdayRecord[] {
-  const records = existingBirthdaysForIds(ids);
-  if (records.length === 0) {
-    return [];
-  }
-
-  const db = getDb();
-  const statement = db.prepare("DELETE FROM birthday_people WHERE id = ?");
-  transaction(db, () => {
-    for (const record of records) {
-      statement.run(record.id);
-    }
-  });
-
-  recordOperationLog({
-    action: "batch_delete_birthday",
-    entityType: "birthday_batch",
-    actor,
-    detail: {
-      count: records.length,
-      names: records.slice(0, 8).map((record) => record.name)
-    }
-  });
-
+  if (records.length === 0) return [];
+  await db.batch(records.map((record) => db.prepare(sql).bind(...values(record), record.id)));
   return records;
 }
 
-export function batchSetBirthdayGroup(
+async function refreshed(db: D1Database, records: BirthdayRecord[]): Promise<BirthdayRecord[]> {
+  const out: BirthdayRecord[] = [];
+  for (const record of records) {
+    const next = await getBirthday(db, record.id);
+    if (next) out.push(next);
+  }
+  return out;
+}
+
+export async function batchSetBirthdayVisibility(
+  db: D1Database,
+  ids: string[],
+  visible: boolean,
+  actor?: AdminUser
+): Promise<BirthdayRecord[]> {
+  const now = new Date().toISOString();
+  const records = await batchUpdate(
+    db,
+    ids,
+    "UPDATE birthday_people SET visible = ?, updated_at = ?, updated_by = ? WHERE id = ?",
+    () => [visible ? 1 : 0, now, actor?.username ?? null]
+  );
+  if (records.length === 0) return [];
+  await recordOperationLog(db, {
+    action: visible ? "batch_show_birthday" : "batch_hide_birthday",
+    entityType: "birthday_batch",
+    actor,
+    detail: { count: records.length, names: records.slice(0, 8).map((r) => r.name) }
+  });
+  return refreshed(db, records);
+}
+
+export async function batchDeleteBirthdays(
+  db: D1Database,
+  ids: string[],
+  actor?: AdminUser
+): Promise<BirthdayRecord[]> {
+  const records = await existingBirthdaysForIds(db, ids);
+  if (records.length === 0) return [];
+  await db.batch(
+    records.map((record) => db.prepare("DELETE FROM birthday_people WHERE id = ?").bind(record.id))
+  );
+  await recordOperationLog(db, {
+    action: "batch_delete_birthday",
+    entityType: "birthday_batch",
+    actor,
+    detail: { count: records.length, names: records.slice(0, 8).map((r) => r.name) }
+  });
+  return records;
+}
+
+export async function batchSetBirthdayGroup(
+  db: D1Database,
   ids: string[],
   group: string | undefined,
   actor?: AdminUser
-): BirthdayRecord[] {
+): Promise<BirthdayRecord[]> {
   const nextGroup = group?.trim() || undefined;
-  const records = existingBirthdaysForIds(ids);
-  const changedRecords = records.filter((record) => record.group !== nextGroup);
-  if (changedRecords.length === 0) {
-    return [];
-  }
-
-  const db = getDb();
   const now = new Date().toISOString();
-  const statement = db.prepare(
-    "UPDATE birthday_people SET person_group = ?, updated_at = ?, updated_by = ? WHERE id = ?"
+  const records = await batchUpdate(
+    db,
+    ids,
+    "UPDATE birthday_people SET person_group = ?, updated_at = ?, updated_by = ? WHERE id = ?",
+    () => [nextGroup ?? null, now, actor?.username ?? null],
+    (record) => record.group !== nextGroup
   );
-  transaction(db, () => {
-    for (const record of changedRecords) {
-      statement.run(nextGroup ?? null, now, actor?.username ?? null, record.id);
-    }
-  });
-
-  recordOperationLog({
+  if (records.length === 0) return [];
+  await recordOperationLog(db, {
     action: nextGroup ? "batch_set_group" : "batch_clear_group",
     entityType: "birthday_batch",
     actor,
     detail: {
-      count: changedRecords.length,
-      names: changedRecords.slice(0, 8).map((record) => record.name),
+      count: records.length,
+      names: records.slice(0, 8).map((r) => r.name),
       group: nextGroup
     }
   });
-
-  return changedRecords
-    .map((record) => getBirthday(record.id))
-    .filter((record): record is BirthdayRecord => Boolean(record));
+  return refreshed(db, records);
 }
 
-export function batchUpdateBirthdayTags(
+export async function batchUpdateBirthdayTags(
+  db: D1Database,
   ids: string[],
   tags: string[],
   mode: "add" | "remove" | "clear",
   actor?: AdminUser
-): BirthdayRecord[] {
+): Promise<BirthdayRecord[]> {
   const targetTags = normalizeTags(tags);
   const removeTags = new Set(targetTags);
-  const records = existingBirthdaysForIds(ids);
-  const changedRecords = records
-    .map((record) => {
-      const nextTags =
-        mode === "clear"
-          ? []
-          : mode === "add"
-            ? normalizeTags([...record.tags, ...targetTags])
-            : record.tags.filter((tag) => !removeTags.has(tag));
-      return { record, nextTags };
-    })
-    .filter(({ record, nextTags }) => !sameStringArray(record.tags, nextTags));
-
-  if (changedRecords.length === 0) {
-    return [];
-  }
-
-  const db = getDb();
-  const now = new Date().toISOString();
-  const statement = db.prepare(
-    "UPDATE birthday_people SET tags_json = ?, updated_at = ?, updated_by = ? WHERE id = ?"
-  );
-  transaction(db, () => {
-    for (const { record, nextTags } of changedRecords) {
-      statement.run(JSON.stringify(nextTags), now, actor?.username ?? null, record.id);
-    }
-  });
-
-  const action =
+  const nextTagsFor = (record: BirthdayRecord) =>
     mode === "clear"
-      ? "batch_clear_tags"
+      ? []
       : mode === "add"
-        ? "batch_add_tags"
-        : "batch_remove_tags";
-  recordOperationLog({
-    action,
+        ? normalizeTags([...record.tags, ...targetTags])
+        : record.tags.filter((tag) => !removeTags.has(tag));
+  const now = new Date().toISOString();
+  const records = await batchUpdate(
+    db,
+    ids,
+    "UPDATE birthday_people SET tags_json = ?, updated_at = ?, updated_by = ? WHERE id = ?",
+    (record) => [JSON.stringify(nextTagsFor(record)), now, actor?.username ?? null],
+    (record) => !sameStringArray(record.tags, nextTagsFor(record))
+  );
+  if (records.length === 0) return [];
+  await recordOperationLog(db, {
+    action: mode === "clear" ? "batch_clear_tags" : mode === "add" ? "batch_add_tags" : "batch_remove_tags",
     entityType: "birthday_batch",
     actor,
     detail: {
-      count: changedRecords.length,
-      names: changedRecords.slice(0, 8).map(({ record }) => record.name),
+      count: records.length,
+      names: records.slice(0, 8).map((r) => r.name),
       tags: mode === "clear" ? undefined : targetTags
     }
   });
-
-  return changedRecords
-    .map(({ record }) => getBirthday(record.id))
-    .filter((record): record is BirthdayRecord => Boolean(record));
+  return refreshed(db, records);
 }
 
-export function appendBirthdays(
+export async function appendBirthdays(
+  db: D1Database,
   inputs: BirthdayInput[],
   actor?: AdminUser,
   options: WriteOptions = {}
-): BirthdayRecord[] {
+): Promise<BirthdayRecord[]> {
   const parsed = inputs.map((input) => birthdayInputSchema.parse(input));
-  const importable = filterImportableBirthdays(parsed, options);
-  const ids = importable.map(() => randomUUID());
-  const db = getDb();
-  transaction(db, () => {
-    importable.forEach((input, index) => {
-      insertParsed(db, input, actor?.username, ids[index]);
-    });
-  });
-  return ids
-    .map((id) => getBirthday(id))
-    .filter((record): record is BirthdayRecord => Boolean(record));
+  const importable = await filterImportableBirthdays(db, parsed, options);
+  const ids = importable.map(() => crypto.randomUUID());
+  if (importable.length > 0) {
+    await db.batch(
+      importable.map((input, index) => insertStatement(db, input, actor?.username, ids[index]))
+    );
+  }
+  return refreshed(db, ids.map((id) => ({ id }) as BirthdayRecord));
 }
 
-export function replaceAllBirthdays(
+export async function replaceAllBirthdays(
+  db: D1Database,
   inputs: BirthdayInput[],
   actor?: AdminUser,
   options: WriteOptions = {}
-): BirthdayRecord[] {
+): Promise<BirthdayRecord[]> {
   const parsed = inputs.map((input) => birthdayInputSchema.parse(input));
-  const importable = filterImportableBirthdays(parsed, { ...options, replaceAll: true });
-  const db = getDb();
-  transaction(db, () => {
-    db.exec("DELETE FROM birthday_people");
-    for (const input of importable) {
-      insertParsed(db, input, actor?.username);
-    }
-  });
-
+  const importable = await filterImportableBirthdays(db, parsed, { ...options, replaceAll: true });
+  await db.batch([
+    db.prepare("DELETE FROM birthday_people"),
+    ...importable.map((input) => insertStatement(db, input, actor?.username))
+  ]);
   if (options.log !== false) {
-    recordOperationLog({
+    await recordOperationLog(db, {
       action: "replace_birthdays",
       entityType: "birthday_batch",
       actor,
       detail: { count: importable.length }
     });
   }
-  return listBirthdays(true);
+  return listBirthdays(db, true);
 }
 
-export function listOperationLogs(limit = 80): AdminOperationLog[] {
-  const safeLimit = Number.isFinite(limit)
-    ? Math.min(200, Math.max(1, Math.trunc(limit)))
-    : 80;
-  const rows = getDb()
+export async function listOperationLogs(
+  db: D1Database,
+  limit = 80
+): Promise<AdminOperationLog[]> {
+  const safeLimit = Number.isFinite(limit) ? Math.min(200, Math.max(1, Math.trunc(limit))) : 80;
+  const { results } = await db
     .prepare("SELECT * FROM admin_operation_logs ORDER BY created_at DESC LIMIT ?")
-    .all(safeLimit) as OperationLogRow[];
-  return rows.map(rowToOperationLog);
+    .bind(safeLimit)
+    .all<OperationLogRow>();
+  return results.map(rowToOperationLog);
 }
 
-export function recordOperationLog(input: OperationLogInput): AdminOperationLog {
-  const id = randomUUID();
+export async function recordOperationLog(
+  db: D1Database,
+  input: OperationLogInput
+): Promise<AdminOperationLog> {
+  const id = crypto.randomUUID();
   const now = new Date().toISOString();
   const detail = serializeLogDetail(input.detail);
-  getDb()
+  await db
     .prepare(
       `INSERT INTO admin_operation_logs (
         id, action, entity_type, entity_id, entity_name,
         actor_id, actor_name, detail, created_at
-      )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
-    .run(
+    .bind(
       id,
       input.action,
       input.entityType,
@@ -459,7 +413,8 @@ export function recordOperationLog(input: OperationLogInput): AdminOperationLog 
       input.actor?.username ?? null,
       detail ?? null,
       now
-    );
+    )
+    .run();
   return {
     id,
     action: input.action,
@@ -473,63 +428,50 @@ export function recordOperationLog(input: OperationLogInput): AdminOperationLog 
   };
 }
 
-function insertParsed(
-  db: DatabaseSync,
+function insertStatement(
+  db: D1Database,
   parsed: BirthdayInput,
   updatedBy?: string,
-  id = randomUUID()
-) {
+  id = crypto.randomUUID()
+): D1PreparedStatement {
   const now = new Date().toISOString();
-  db.prepare(
-    `INSERT INTO birthday_people (
-      id, name, calendar_type, year, month, day, is_leap_month,
-      leap_month_policy, display_age, person_group, tags_json, note,
-      visible, created_at, updated_at, updated_by
+  return db
+    .prepare(
+      `INSERT INTO birthday_people (
+        id, name, calendar_type, year, month, day, is_leap_month,
+        leap_month_policy, display_age, person_group, tags_json, note,
+        visible, created_at, updated_at, updated_by
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(
-    id,
-    parsed.name,
-    parsed.calendarType,
-    parsed.year ?? null,
-    parsed.month,
-    parsed.day,
-    parsed.isLeapMonth ? 1 : 0,
-    parsed.isLeapMonth ? parsed.leapMonthPolicy ?? null : null,
-    parsed.displayAge ? 1 : 0,
-    parsed.group ?? null,
-    JSON.stringify(parsed.tags ?? []),
-    parsed.note ?? null,
-    parsed.visible === false ? 0 : 1,
-    now,
-    now,
-    updatedBy ?? null
-  );
+    .bind(
+      id,
+      parsed.name,
+      parsed.calendarType,
+      parsed.year ?? null,
+      parsed.month,
+      parsed.day,
+      parsed.isLeapMonth ? 1 : 0,
+      parsed.isLeapMonth ? parsed.leapMonthPolicy ?? null : null,
+      parsed.displayAge ? 1 : 0,
+      parsed.group ?? null,
+      JSON.stringify(parsed.tags ?? []),
+      parsed.note ?? null,
+      parsed.visible === false ? 0 : 1,
+      now,
+      now,
+      updatedBy ?? null
+    );
 }
 
-function transaction(db: DatabaseSync, run: () => void) {
-  db.exec("BEGIN");
-  try {
-    run();
-    db.exec("COMMIT");
-  } catch (error) {
-    db.exec("ROLLBACK");
-    throw error;
-  }
-}
-
-function assertDuplicatePolicy(
+async function assertDuplicatePolicy(
+  db: D1Database,
   parsed: BirthdayInput,
   options: WriteOptions,
   ignoreId?: string
-) {
-  const duplicate = findDuplicateBirthday(parsed, ignoreId);
-  if (!duplicate) {
-    return;
-  }
-  if (options.allowDuplicate && hasDistinguishingInfo(parsed)) {
-    return;
-  }
+): Promise<void> {
+  const duplicate = await findDuplicateBirthday(db, parsed, ignoreId);
+  if (!duplicate) return;
+  if (options.allowDuplicate && hasDistinguishingInfo(parsed)) return;
   if (options.allowDuplicate) {
     throw new DuplicateBirthdayError(
       duplicate,
@@ -539,24 +481,20 @@ function assertDuplicatePolicy(
   throw new DuplicateBirthdayError(duplicate);
 }
 
-function filterImportableBirthdays(
+async function filterImportableBirthdays(
+  db: D1Database,
   parsed: BirthdayInput[],
   options: WriteOptions & { replaceAll?: boolean }
-): BirthdayInput[] {
-  const existing = options.replaceAll ? [] : listBirthdays(true);
+): Promise<BirthdayInput[]> {
+  const existing = options.replaceAll ? [] : await listBirthdays(db, true);
   const seen = new Map<string, BirthdayRecord | true>();
-  for (const record of existing) {
-    seen.set(birthdayIdentity(record), record);
-  }
-
+  for (const record of existing) seen.set(birthdayIdentity(record), record);
   const importable: BirthdayInput[] = [];
   for (const input of parsed) {
     const identity = birthdayIdentityForInput(input);
     const duplicate = seen.get(identity);
     if (duplicate) {
-      if (options.skipDuplicates) {
-        continue;
-      }
+      if (options.skipDuplicates) continue;
       throw new DuplicateBirthdayError(
         duplicate === true ? materializeInputDuplicate(input) : duplicate
       );
@@ -567,23 +505,24 @@ function filterImportableBirthdays(
   return importable;
 }
 
-function findDuplicateBirthday(input: BirthdayInput, ignoreId?: string): BirthdayRecord | undefined {
+async function findDuplicateBirthday(
+  db: D1Database,
+  input: BirthdayInput,
+  ignoreId?: string
+): Promise<BirthdayRecord | undefined> {
   const identity = birthdayIdentityForInput(input);
-  return listBirthdays(true).find((record) => record.id !== ignoreId && birthdayIdentity(record) === identity);
+  return (await listBirthdays(db, true)).find(
+    (record) => record.id !== ignoreId && birthdayIdentity(record) === identity
+  );
 }
 
 function birthdayIdentityForInput(input: BirthdayInput): string {
-  return birthdayIdentity({
-    ...input,
-    isLeapMonth: input.isLeapMonth ?? false
-  });
+  return birthdayIdentity({ ...input, isLeapMonth: input.isLeapMonth ?? false });
 }
 
 function hasDistinguishingInfo(input: BirthdayInput): boolean {
   return Boolean(
-    input.group?.trim() ||
-      input.note?.trim() ||
-      (input.tags ?? []).some((tag) => tag.trim())
+    input.group?.trim() || input.note?.trim() || (input.tags ?? []).some((tag) => tag.trim())
   );
 }
 
@@ -608,11 +547,17 @@ function materializeInputDuplicate(input: BirthdayInput): BirthdayRecord {
   };
 }
 
-function existingBirthdaysForIds(ids: string[]): BirthdayRecord[] {
+async function existingBirthdaysForIds(
+  db: D1Database,
+  ids: string[]
+): Promise<BirthdayRecord[]> {
   const uniqueIds = Array.from(new Set(ids.filter(Boolean)));
-  return uniqueIds
-    .map((id) => getBirthday(id))
-    .filter((record): record is BirthdayRecord => Boolean(record));
+  const out: BirthdayRecord[] = [];
+  for (const id of uniqueIds) {
+    const record = await getBirthday(db, id);
+    if (record) out.push(record);
+  }
+  return out;
 }
 
 function rowToRecord(row: BirthdayRow): BirthdayRecord {
@@ -668,11 +613,7 @@ function sameStringArray(left: string[], right: string[]): boolean {
 }
 
 function serializeLogDetail(detail: unknown): string | undefined {
-  if (detail === undefined) {
-    return undefined;
-  }
-  if (typeof detail === "string") {
-    return detail;
-  }
+  if (detail === undefined) return undefined;
+  if (typeof detail === "string") return detail;
   return JSON.stringify(detail);
 }
