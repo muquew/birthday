@@ -404,7 +404,7 @@ export function MonthsPage() {
         const rect = element.getBoundingClientRect();
         if (rect.top <= targetY && rect.bottom >= targetY) {
           nextActive = month;
-          nearestDistance = 0;
+
           break;
         }
 

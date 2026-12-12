@@ -109,7 +109,7 @@ export function ThemeSelect({ compact = false }: { compact?: boolean }) {
     <div className={`theme-control ${compact ? "compact" : ""}`}>
       <Palette size={16} aria-hidden />
       <CustomSelect
-        ariaLabel="界面主题"
+        ariaLabel={`界面主题 ${themeOptions.find((o) => o.value === theme)?.label ?? ""}`}
         className="theme-select"
         value={theme}
         onChange={setTheme}

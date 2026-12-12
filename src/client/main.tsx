@@ -9,6 +9,7 @@ import "./styles/03-public-theatre.css";
 import "./styles/04-refinements.css";
 import "./styles/05-final-passes.css";
 import "./styles/themes.css";
+import "./styles/06-polish.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
