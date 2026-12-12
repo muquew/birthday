@@ -74,16 +74,16 @@ export function HomePage() {
           </p>
           <p className="hero-lede">
             {todayPeople.length > 0
-              ? `今天是 ${todayPeople.map((p) => p.name).join("、")} 的生日，祝福在下面，复制就能发。`
+              ? `今天是${todayPeople.map((p) => p.name).join("、")}的生日。`
               : nearest?.next
-                ? `今天没有生日。下一位是 ${nearest.name}，在 ${formatShort(nearest.next.date)}。`
+                ? `今天没有生日。下一位是${nearest.name}，${formatShort(nearest.next.date)}。`
                 : "星海还空着，等第一位星星入驻。"}
           </p>
         </div>
         <div className="hero-sky" aria-hidden={false}>
           <BigDipper litCount={todayPeople.length} />
           <p className="hero-sky-caption">
-            {todayPeople.length > 0 ? "北斗为记，今日点亮" : "北斗七星，守着每个日子"}
+            {todayPeople.length > 0 ? "今日点亮" : "北斗七星，守着每个日子"}
           </p>
         </div>
       </section>

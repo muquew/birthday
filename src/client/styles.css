@@ -850,3 +850,44 @@ button.calendar-more:hover { color: var(--accent); text-decoration: underline; }
 .form-preview { font-size: 14px; color: var(--ink-2); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-m, 14px); padding: 10px 14px; }
 
 .footer::before { content: ""; display: block; width: 180px; height: 14px; margin: 0 auto 10px; border-top: 1.5px solid var(--star); border-radius: 50%; opacity: 0.45; transform: rotate(-4deg); }
+
+/* ---------- v7.7 全方位优化 ---------- */
+/* 装订孔只留一排：去掉 ::before 重复点阵，孔位与内边距对齐 */
+.hero-copy::before { content: none; }
+.hero-copy { padding-top: calc(var(--space-6) + 10px); }
+/* 主题点触控与可辨识 */
+.theme-dot { min-height: 34px; }
+@media (max-width: 680px) { .theme-dot { min-width: 44px; justify-content: center; } }
+/* 日历格姓名两行不截断成省略号 */
+.calendar-name { white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
+/* 后台导航横滑渐隐提示 */
+.admin-nav { mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); scrollbar-width: none; }
+.admin-nav::-webkit-scrollbar { display: none; }
+/* 弹窗移动端贴底时留安全距 */
+@media (max-width: 680px) {
+  .modal-backdrop { padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); align-items: end; }
+  .modal-panel { max-height: calc(100dvh - 24px); overflow-y: auto; }
+}
+/* 页脚轨道线收窄居中不抢戏 */
+.footer::before { width: 120px; opacity: 0.35; }
+/* 输入框聚焦更明确 */
+.field input:focus, .field select:focus, .field textarea:focus, .search-box input:focus {
+  outline: 2px solid var(--focus); outline-offset: 1px; border-color: transparent;
+}
+.skip-link { position: fixed; left: 16px; top: -60px; z-index: 100; background: var(--surface); color: var(--accent); padding: 10px 18px; border-radius: 999px; font-weight: 700; box-shadow: var(--shadow-lift); transition: top var(--dur) var(--ease); }
+.skip-link:focus-visible { top: 12px; }
+/* 批判轮：去重/对比/密度 */
+.modal-actions { position: sticky; bottom: 0; background: var(--surface); padding: 14px 0 2px; margin-top: var(--space-4); }
+html[data-theme="night"] { --accent-soft: #26315c; }
+body { background:
+  radial-gradient(circle, color-mix(in srgb, var(--accent) 9%, transparent) 1px, transparent 1.6px) 0 0 / 96px 96px,
+  radial-gradient(circle, color-mix(in srgb, var(--gold) 8%, transparent) 1px, transparent 1.6px) 48px 56px / 140px 140px,
+  var(--bg-grad), var(--bg); }
+.search-box input { color: var(--ink); }
+@media (max-width: 680px) {
+  .calendar-name { font-size: 10px; }
+  .calendar-cell { min-height: 58px; }
+  .hero-sky { padding: var(--space-3) var(--space-4) var(--space-2); }
+}
+.brand-text strong { white-space: nowrap; }
+@media (max-width: 680px) { .theme-dot { min-width: 40px; padding: 9px 8px; } .brand-mark { width: 36px; height: 36px; } }

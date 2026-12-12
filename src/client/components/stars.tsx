@@ -22,7 +22,7 @@ function project(raHours: number, decDeg: number) {
 }
 
 // Label side per star, chosen so names clear the connecting lines.
-const LABEL_DY = [-16, 4, 26, -16, -16, -16, 26];
+const LABEL_DY = [-18, 5, 28, -18, -18, -18, 28];
 const LABEL_DX = [0, -24, 0, 0, 0, 0, 0];
 
 const STARS = dipperData.stars.map((star, i) => {
@@ -30,7 +30,7 @@ const STARS = dipperData.stars.map((star, i) => {
   return {
     name: star.name,
     x: 220 + x * 13,
-    y: 109 + y * 13,
+    y: 122 + y * 13,
     // Magnitude 1.77..3.31 -> radius 5..2.7
     r: 5 - (star.mag - 1.77) * 1.5,
     labelDx: LABEL_DX[i],
@@ -39,7 +39,7 @@ const STARS = dipperData.stars.map((star, i) => {
 });
 const ALCOR = (() => {
   const { x, y } = project(dipperData.alcor.raHours, dipperData.alcor.decDeg);
-  return { x: 220 + x * 13, y: 109 + y * 13 };
+  return { x: 220 + x * 13, y: 122 + y * 13 };
 })();
 
 // Deterministic stardust field (seeded, same every render).
@@ -48,7 +48,7 @@ const DUST = (() => {
   const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
   return Array.from({ length: 46 }, () => ({
     x: 8 + rand() * 424,
-    y: 8 + rand() * 202,
+    y: 8 + rand() * 216,
     r: 0.7 + rand() * 1.5,
     delay: rand() * 4
   }));
@@ -62,7 +62,7 @@ export function BigDipper({ litCount = 0, compact = false }: { litCount?: number
   return (
     <svg
       className={`dipper${compact ? " is-compact" : ""}`}
-      viewBox="0 0 440 218"
+      viewBox="0 0 440 232"
       role="img"
       aria-label={litCount > 0 ? `北斗七星，今日点亮 ${Math.min(litCount, 7)} 颗` : "北斗七星"}
     >

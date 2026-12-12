@@ -357,8 +357,8 @@ export function renderGreeting(template: string, names: string[]): string {
 }
 
 export const FALLBACK_GREETINGS = [
-  "祝 {names} 生日快乐！愿新的一岁眼里有光、心里有路，平安喜乐。",
-  "今天把最亮的一颗星留给 {names}。生日快乐，愿{subject}所行皆顺，所遇皆暖。",
+  "祝{names}生日快乐！愿新的一岁眼里有光、心里有路，平安喜乐。",
+  "今天把最亮的一颗星留给{names}。生日快乐，愿{subject}所行皆顺，所遇皆暖。",
   "{names}，生日快乐！愿这一岁有热爱撑腰，有朋友同行。"
 ];
 

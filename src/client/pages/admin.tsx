@@ -82,7 +82,7 @@ export function AdminLoginPage() {
             {error}
           </p>
         )}
-        <button type="submit" className="btn btn-primary btn-block" disabled={busy || !password || !username.trim()}>
+        <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
           {busy ? "登录中…" : "登录"}
         </button>
       </form>

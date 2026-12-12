@@ -360,6 +360,13 @@ function formatLogTime(iso: string): string {
 
 /* ---------------- logs ----------------------------------------------- */
 
+const LOG_LABELS: Record<string, string> = {
+  create_person: "新增生日", update_person: "编辑生日", delete_person: "删除生日",
+  import_replace: "替换导入", import_append: "追加导入", update_settings: "更新设置",
+  batch_show: "批量公开", batch_hide: "批量隐藏", batch_delete: "批量删除",
+  batch_addTags: "批量加标签", batch_removeTags: "批量删标签", batch_clearTags: "批量清标签",
+  batch_clearGroup: "批量清分组", batch_setGroup: "批量设分组"
+};
 export function AdminLogsPage() {
   const { data, error, loading, reload } = useAdminData();
   const logs = data?.logs ?? [];
@@ -382,7 +389,7 @@ export function AdminLogsPage() {
               </span>
               <div className="log-main">
                 <p>
-                  <strong>{log.action}</strong>
+                  <strong>{LOG_LABELS[log.action] ?? log.action}</strong>
                   {log.entityName && <span> · {log.entityName}</span>}
                 </p>
                 {log.detail && <p className="log-detail">{log.detail}</p>}
@@ -491,7 +498,7 @@ export function AdminSettingsPage() {
               value={templates}
               onChange={(e) => { markDirty(); setTemplates(e.target.value); }}
               rows={10}
-              placeholder={"祝 {names} 生日快乐！\n今天把最亮的一颗星留给 {names}。"}
+              placeholder={"祝{names}生日快乐！\n今天把最亮的一颗星留给{names}。"}
             />
           </label>
           <p className="field-hint">

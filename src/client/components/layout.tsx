@@ -63,6 +63,7 @@ export function Layout() {
 
   return (
     <div className="shell">
+      <a className="skip-link" href="#main">跳到内容</a>
       <header className="topbar">
         <div className="topbar-inner">
           <Link to="/" className="brand">
@@ -83,7 +84,7 @@ export function Layout() {
         </div>
       </header>
 
-      <main className="page">
+      <main className="page" id="main" tabIndex={-1}>
         <Outlet />
       </main>
 

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { AlertTriangle, LoaderCircle, X } from "lucide-react";
 import { Sparkle } from "./stars.js";
 
@@ -125,7 +126,9 @@ export function Modal({
     };
   }, []);
 
-  return (
+  // Portal: .page rise animation creates a stacking context that
+  // would trap the modal under the mobile tabbar.
+  return createPortal(
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && dismissible && onClose()}>
       <div
         ref={panelRef}
@@ -143,7 +146,8 @@ export function Modal({
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
