@@ -1,5 +1,5 @@
 // Brand assets are generated, never hand-edited. One geometry source:
-// the 星历页 + 北斗七星 mark (docs/design-redesign.md §7, seven stars).
+// the V + 北斗七星 + 星历页 mark (docs/design-redesign.md §7).
 // Run: npm run assets:brand
 import fs from "node:fs";
 import path from "node:path";
@@ -19,24 +19,28 @@ const RA0 = dipper.stars.reduce((sum, s) => sum + s.raHours, 0) / dipper.stars.l
 const STARS = dipper.stars.map((star) => {
   const x = -(star.raHours - RA0) * 15 * Math.cos((55 * Math.PI) / 180);
   const y = -(star.decDeg - 55);
-  return [50 + x * 2.4, 60 + y * 2.2, 3.9 - (star.mag - 1.77) * 0.75];
+  return [50 + x * 2.05, 50 + y * 1.9, 3.9 - (star.mag - 1.77) * 0.75];
 });
 
-function mark({ x = 0, y = 0, size = 100, leaf = "#ffffff", line = ACCENT, star = GOLD, last = ACCENT } = {}) {
+function mark({ x = 0, y = 0, size = 100 } = {}) {
+  // V + 北斗 + 星历页: bold V (tribute interpretation of 行星文化's V,
+  // own geometry), real-coordinate dipper, binding holes, planet orbit.
   const s = size / 100;
   const bowl = [0, 1, 2, 3, 0].map((i) => `${STARS[i][0]},${STARS[i][1]}`).join(" ");
   const handle = [3, 4, 5, 6].map((i) => `${STARS[i][0]},${STARS[i][1]}`).join(" ");
   const circles = STARS.map(([px, py, r], i) =>
-    `<circle cx="${px}" cy="${py}" r="${r}" fill="${i === 6 ? last : star}"/>`
+    `<circle cx="${px}" cy="${py}" r="${r}" fill="${i === 6 ? "#7db3ff" : GOLD}"/>`
   ).join("");
   return `<g transform="translate(${x} ${y}) scale(${s})">
-    <rect x="14" y="16" width="72" height="70" rx="10" fill="${leaf}"/>
-    <path d="M14 34h72" stroke="${line}" stroke-width="5"/>
-    <circle cx="32" cy="25" r="3.6" fill="${line}"/>
-    <circle cx="68" cy="25" r="3.6" fill="${line}"/>
-    <polyline points="${bowl}" fill="none" stroke="${star}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-    <polyline points="${handle}" fill="none" stroke="${star}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="4" y="4" width="92" height="92" rx="20" fill="${BLUE}"/>
+    <ellipse cx="50" cy="52" rx="42" ry="15" transform="rotate(-16 50 52)" fill="none" stroke="#ffffff" stroke-opacity="0.4" stroke-width="2.5"/>
+    <path d="M27 26 50 80 73 26" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="32" cy="15" r="3" fill="${GOLD}"/>
+    <circle cx="68" cy="15" r="3" fill="${GOLD}"/>
+    <polyline points="${bowl}" fill="none" stroke="${GOLD}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="${handle}" fill="none" stroke="${GOLD}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
     ${circles}
+    <circle cx="87" cy="38" r="3.6" fill="${GOLD}"/>
   </g>`;
 }
 

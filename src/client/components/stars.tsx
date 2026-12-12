@@ -110,24 +110,28 @@ export function BigDipper({ litCount = 0, compact = false }: { litCount?: number
 // Logo mark: same projection, fitted into the almanac leaf.
 const MARK_STARS = dipperData.stars.map((star) => {
   const { x, y } = project(star.raHours, star.decDeg);
-  return { x: 50 + x * 2.4, y: 60 + y * 2.2, r: 3.9 - (star.mag - 1.77) * 0.75 };
+  return { x: 50 + x * 2.05, y: 50 + y * 1.9, r: 3.9 - (star.mag - 1.77) * 0.75 };
 });
 
 export function BrandMark() {
-  // 星历页 + 北斗 — the almanac leaf that carries the dipper (logo L2, docs/design-redesign.md §7).
+  // V + 北斗 + 星历页 (docs/design-redesign.md §7): bold V tribute to
+  // 行星文化's V mark (own geometry, not the official logo), real-coordinate
+  // dipper across it, almanac binding holes on top, planet orbit behind.
   const bowl = [0, 1, 2, 3, 0].map((i) => `${MARK_STARS[i].x},${MARK_STARS[i].y}`).join(" ");
   const handle = [3, 4, 5, 6].map((i) => `${MARK_STARS[i].x},${MARK_STARS[i].y}`).join(" ");
   return (
     <svg className="brand-mark" viewBox="0 0 100 100" aria-hidden>
-      <rect x="8" y="12" width="84" height="80" rx="14" fill="var(--surface)" stroke="currentColor" strokeWidth="5" />
-      <path d="M8 32h84" stroke="currentColor" strokeWidth="5" />
-      <circle cx="28" cy="22" r="4" fill="currentColor" />
-      <circle cx="72" cy="22" r="4" fill="currentColor" />
+      <rect x="4" y="4" width="92" height="92" rx="20" fill="#12294f" />
+      <ellipse cx="50" cy="52" rx="42" ry="15" transform="rotate(-16 50 52)" fill="none" stroke="#ffffff" strokeOpacity="0.4" strokeWidth="2.5" />
+      <path d="M27 26 50 80 73 26" fill="none" stroke="#ffffff" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="32" cy="15" r="3" fill="#d9a441" />
+      <circle cx="68" cy="15" r="3" fill="#d9a441" />
       <polyline points={bowl} fill="none" stroke="var(--star)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
       <polyline points={handle} fill="none" stroke="var(--star)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
       {MARK_STARS.map((star, i) => (
-        <circle key={i} cx={star.x} cy={star.y} r={star.r} fill={i === 6 ? "currentColor" : "var(--star)"} />
+        <circle key={i} cx={star.x} cy={star.y} r={star.r} fill={i === 6 ? "#7db3ff" : "var(--star)"} />
       ))}
+      <circle cx="87" cy="38" r="3.6" fill="#d9a441" />
     </svg>
   );
 }

@@ -1,12 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
   <rect width="100" height="100" rx="20" fill="#12294f"/>
 <g transform="translate(0 0) scale(1)">
-    <rect x="14" y="16" width="72" height="70" rx="10" fill="#ffffff"/>
-    <path d="M14 34h72" stroke="#1d5fd1" stroke-width="5"/>
-    <circle cx="32" cy="25" r="3.6" fill="#1d5fd1"/>
-    <circle cx="68" cy="25" r="3.6" fill="#1d5fd1"/>
-    <polyline points="76.2627844701505,45.1480442 76.91212576513203,56.95874419999999 59.03181414432657,62.87155 51.58826953339,55.52831739999999 76.2627844701505,45.1480442" fill="none" stroke="#d9a441" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-    <polyline points="51.58826953339,55.52831739999999 38.30315176657646,57.88824420000001 28.01439500895504,60.164326800000005 19.88745931146943,72.51060580000001" fill="none" stroke="#d9a441" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="76.2627844701505" cy="45.1480442" r="3.885" fill="#d9a441"/><circle cx="76.91212576513203" cy="56.95874419999999" r="3.4499999999999997" fill="#d9a441"/><circle cx="59.03181414432657" cy="62.87155" r="3.3975" fill="#d9a441"/><circle cx="51.58826953339" cy="55.52831739999999" r="2.745" fill="#d9a441"/><circle cx="38.30315176657646" cy="57.88824420000001" r="3.9" fill="#d9a441"/><circle cx="28.01439500895504" cy="60.164326800000005" r="3.525" fill="#d9a441"/><circle cx="19.88745931146943" cy="72.51060580000001" r="3.8325" fill="#1d5fd1"/>
+    <rect x="4" y="4" width="92" height="92" rx="20" fill="#12294f"/>
+    <ellipse cx="50" cy="52" rx="42" ry="15" transform="rotate(-16 50 52)" fill="none" stroke="#ffffff" stroke-opacity="0.4" stroke-width="2.5"/>
+    <path d="M27 26 50 80 73 26" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="32" cy="15" r="3" fill="#d9a441"/>
+    <circle cx="68" cy="15" r="3" fill="#d9a441"/>
+    <polyline points="72.43279506825355,37.1733109 72.98744075771694,47.37346089999999 57.71467458161227,52.479975 51.35664689310396,46.1380923 72.43279506825355,37.1733109" fill="none" stroke="#d9a441" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="51.35664689310396,46.1380923 40.008942133950725,48.17621090000001 31.220629070149098,50.141918600000004 24.278871495213473,60.804614099999995" fill="none" stroke="#d9a441" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="72.43279506825355" cy="37.1733109" r="3.885" fill="#d9a441"/><circle cx="72.98744075771694" cy="47.37346089999999" r="3.4499999999999997" fill="#d9a441"/><circle cx="57.71467458161227" cy="52.479975" r="3.3975" fill="#d9a441"/><circle cx="51.35664689310396" cy="46.1380923" r="2.745" fill="#d9a441"/><circle cx="40.008942133950725" cy="48.17621090000001" r="3.9" fill="#d9a441"/><circle cx="31.220629070149098" cy="50.141918600000004" r="3.525" fill="#d9a441"/><circle cx="24.278871495213473" cy="60.804614099999995" r="3.8325" fill="#7db3ff"/>
+    <circle cx="87" cy="38" r="3.6" fill="#d9a441"/>
   </g>
 </svg>
