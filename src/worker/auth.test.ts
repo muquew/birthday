@@ -3,12 +3,14 @@ import { hashPassword, verifyPassword } from "./auth.js";
 import { parseCsv, stringifyCsv } from "./csv.js";
 
 describe("PBKDF2 password hashing", () => {
-  it("round-trips and rejects wrong passwords", async () => {
+  it("keeps the pbkdf2$iter$salt$hash format and round-trips", async () => {
     const stored = await hashPassword("correct horse");
     expect(stored.startsWith("pbkdf2$100000$")).toBe(true);
+    expect(stored.split("$")).toHaveLength(4);
     expect(await verifyPassword("correct horse", stored)).toBe(true);
     expect(await verifyPassword("wrong", stored)).toBe(false);
     expect(await verifyPassword("correct horse", "bcrypt$garbage")).toBe(false);
+    expect(await verifyPassword("correct horse", "pbkdf2$abc$!!$??")).toBe(false);
   });
 
   it("salts each hash differently", async () => {
@@ -25,9 +27,10 @@ describe("CSV", () => {
     ]);
   });
 
-  it("stringifies with quoting and round-trips", () => {
+  it("stringifies with a header even when empty, and round-trips", () => {
+    expect(stringifyCsv(["name", "note"], [])).toBe("name,note\n");
     const rows = [{ name: "小星", note: "a,b", visible: true }];
-    expect(parseCsv(stringifyCsv(rows))).toEqual([
+    expect(parseCsv(stringifyCsv(["name", "note", "visible"], rows))).toEqual([
       { name: "小星", note: "a,b", visible: "true" }
     ]);
   });
