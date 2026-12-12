@@ -431,10 +431,10 @@ export function AdminSettingsPage() {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const list = templates.split("\n").map((t) => t.trim()).filter(Boolean);
-    if (list.length === 0 || list.length > 30 || list.some((t) => t.length > 180)) {
-      setFormError("祝福模板请保留 1–30 条，每条不超过 180 字。");
-      return;
-    }
+    if (list.length === 0) { setFormError("祝福模板至少保留一条。"); return; }
+    if (list.length > 30) { setFormError(`祝福模板最多 30 条，现在 ${list.length} 条。`); return; }
+    const tooLong = list.findIndex((t) => t.length > 180);
+    if (tooLong >= 0) { setFormError(`第 ${tooLong + 1} 条祝福模板超过 180 字。`); return; }
     if (!siteName.trim()) {
       setFormError("站点名不能为空。");
       return;
@@ -503,8 +503,15 @@ export function AdminSettingsPage() {
           </label>
           <p className="field-hint">
             可用占位符：<code>{"{names}"}</code> 寿星姓名、<code>{"{subject}"}</code> 你 / 你们、
-            <code>{"{count}"}</code> 今日人数。
+            <code>{"{count}"}</code> 今日人数。当前 {templates.split("\n").map((t) => t.trim()).filter(Boolean).length} / 30 条。
           </p>
+          {templates.split("\n").map((t) => t.trim()).filter(Boolean)[0] && (
+            <p className="form-preview">
+              预览：{templates.split("\n").map((t) => t.trim()).filter(Boolean)[0]
+                .replaceAll("{names}", "小星").replaceAll("{name}", "小星")
+                .replaceAll("{subject}", "你").replaceAll("{count}", "1")}
+            </p>
+          )}
           {formError && (
             <p className="form-error" role="alert">
               {formError}

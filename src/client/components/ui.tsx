@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { Component, useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, LoaderCircle, X } from "lucide-react";
 import { Sparkle } from "./stars.js";
@@ -245,4 +245,38 @@ export function Toggle({
       </button>
     </label>
   );
+}
+
+/** Last line of defence: a render crash or a stale lazy chunk after a
+ * deploy must show a recoverable page, never a blank screen. Chunk
+ * failures auto-reload once (fresh shell + chunk names); a second
+ * failure stops and offers a manual reload. */
+export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    const chunky = /chunk|dynamically imported|module script|Failed to fetch/i.test(message);
+    try {
+      if (chunky && !sessionStorage.getItem("xingxing.chunk-reloaded")) {
+        sessionStorage.setItem("xingxing.chunk-reloaded", "1");
+        window.location.reload();
+      }
+    } catch { /* private mode: manual button below still works */ }
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div className="state-box" role="alert">
+        <span className="state-icon is-error" aria-hidden>
+          <AlertTriangle size={22} strokeWidth={1.6} />
+        </span>
+        <p className="state-title">页面没能打开</p>
+        <p className="state-hint">可能是刚更新了版本，刷新一下就好。</p>
+        <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
+          重新加载
+        </button>
+      </div>
+    );
+  }
 }

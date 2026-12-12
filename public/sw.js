@@ -5,7 +5,7 @@
  * - public snapshot: network-first, fall back to last good copy
  * - admin/auth and every non-GET: never cached, straight to network
  */
-const VERSION = "xingxing-v7.2.0";
+const VERSION = "xingxing-v7.8.0";
 const SHELL_CACHE = `${VERSION}-shell`;
 const ASSET_CACHE = `${VERSION}-assets`;
 const DATA_CACHE = `${VERSION}-data`;
@@ -35,7 +35,9 @@ self.addEventListener("activate", (event) => {
 async function networkFirst(request, cacheName, fallbackUrl) {
   const cache = await caches.open(cacheName);
   try {
-    const response = await fetch(request);
+    // Revalidate (ETag) rather than serving HTTP max-age copies:
+    // navigations pick up new deploys, snapshot picks up admin edits.
+    const response = await fetch(request, { cache: "no-cache" });
     if (response.ok) cache.put(fallbackUrl ?? request, response.clone());
     return response;
   } catch (error) {

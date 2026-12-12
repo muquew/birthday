@@ -146,7 +146,14 @@ function PersonForm({
       setDuplicate(false);
       setError(undefined);
     }
-    setForm((current) => ({ ...current, [key]: value }));
+    setForm((current) => {
+      const next = { ...current, [key]: value };
+      // Clamp the day to the month (Jan 31 -> Feb must not keep 31,
+      // which the select cannot show and the server rejects).
+      const maxDay = next.calendarType === "lunar" ? 30 : [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][next.month - 1];
+      if (next.day > maxDay) next.day = maxDay;
+      return next;
+    });
   };
 
   const save = async (allowDuplicate: boolean) => {
@@ -295,20 +302,6 @@ function PersonForm({
           <Toggle label="公开显示" hint="关闭后不在公开页面与日历订阅中出现" checked={form.visible} onChange={(v) => set("visible", v)} />
           <Toggle label="显示年龄" hint="需要填写出生年份" checked={form.displayAge} onChange={(v) => set("displayAge", v)} />
         </div>
-
-        {(() => {
-          const occ = nextOccurrence(
-            { calendarType: form.calendarType, month: form.month, day: form.day, isLeapMonth: form.calendarType === "lunar" && form.isLeapMonth, leapMonthPolicy: form.leapMonthPolicy },
-            todayLocal()
-          );
-          return occ ? (
-            <p className="form-preview">
-              下次生日：{occ.date.year} 年 {occ.date.month} 月 {occ.date.day} 日
-              {occ.daysUntil === 0 ? "（就是今天）" : `（还有 ${occ.daysUntil} 天）`}
-              {occ.observed ? ` · ${occ.observed}` : ""}
-            </p>
-          ) : null;
-        })()}
 
         {error && (
           <p className="form-error" role="alert">

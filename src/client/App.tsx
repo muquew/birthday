@@ -1,16 +1,21 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, type FunctionComponent } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { RequireAdmin } from "./lib/admin.js";
 import { Layout } from "./components/layout.js";
-import { EmptyState, LoadingState } from "./components/ui.js";
+import { EmptyState, ErrorBoundary, LoadingState } from "./components/ui.js";
 import { HomePage } from "./pages/home.js";
 import { YearPage } from "./pages/year.js";
-const AdminLoginPage = lazy(() => import("./pages/admin.js").then((m) => ({ default: m.AdminLoginPage })));
-const AdminPage = lazy(() => import("./pages/admin.js").then((m) => ({ default: m.AdminPage })));
-const AdminImportPage = lazy(() => import("./pages/admin-tools.js").then((m) => ({ default: m.AdminImportPage })));
-const AdminAuditPage = lazy(() => import("./pages/admin-tools.js").then((m) => ({ default: m.AdminAuditPage })));
-const AdminLogsPage = lazy(() => import("./pages/admin-tools.js").then((m) => ({ default: m.AdminLogsPage })));
-const AdminSettingsPage = lazy(() => import("./pages/admin-tools.js").then((m) => ({ default: m.AdminSettingsPage })));
+// Retry a failed chunk once (transient network), then let the
+// ErrorBoundary reload the shell (stale chunk after a deploy).
+function lazyRetry<T extends FunctionComponent>(load: () => Promise<{ default: T }>) {
+  return lazy(() => load().catch(() => load()));
+}
+const AdminLoginPage = lazyRetry(() => import("./pages/admin.js").then((m) => ({ default: m.AdminLoginPage })));
+const AdminPage = lazyRetry(() => import("./pages/admin.js").then((m) => ({ default: m.AdminPage })));
+const AdminImportPage = lazyRetry(() => import("./pages/admin-tools.js").then((m) => ({ default: m.AdminImportPage })));
+const AdminAuditPage = lazyRetry(() => import("./pages/admin-tools.js").then((m) => ({ default: m.AdminAuditPage })));
+const AdminLogsPage = lazyRetry(() => import("./pages/admin-tools.js").then((m) => ({ default: m.AdminLogsPage })));
+const AdminSettingsPage = lazyRetry(() => import("./pages/admin-tools.js").then((m) => ({ default: m.AdminSettingsPage })));
 
 function NotFound() {
   return (
@@ -27,6 +32,7 @@ function NotFound() {
 
 export function App() {
   return (
+    <ErrorBoundary>
     <Suspense fallback={<LoadingState />}>
     <Routes>
       <Route element={<Layout />}>
@@ -80,5 +86,6 @@ export function App() {
       </Route>
     </Routes>
     </Suspense>
+    </ErrorBoundary>
   );
 }

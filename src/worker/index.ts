@@ -47,13 +47,28 @@ app.all(`${BASE_PATH}/api/*`, (c) => c.json({ error: "接口不存在" }, 404));
 app.all(`${BASE_PATH}/*`, async (c) => {
   const asset = await c.env.ASSETS.fetch(c.req.raw);
   if (asset.status !== 404 || c.req.method !== "GET") {
-    return new Response(asset.body, asset);
+    const res = new Response(asset.body, asset);
+    // Hashed build assets are immutable; the shell and SW must always
+    // revalidate so a deploy is picked up instead of a stale shell
+    // pointing at deleted chunks (blank page).
+    if (/\/assets\//.test(c.req.path)) {
+      res.headers.set("Cache-Control", "public, max-age=31536000, immutable");
+    } else if (/\.(?:html|js)$/.test(c.req.path) || c.req.path.endsWith("/")) {
+      res.headers.set("Cache-Control", "no-cache");
+    }
+    return res;
   }
+  // A missing file (e.g. a lazy chunk deleted by a newer deploy) must
+  // 404 as a file, never return the SPA shell HTML for a .js request —
+  // that MIME mismatch kills the module and blanks the page.
+  if (/\.[a-z0-9]+$/i.test(c.req.path)) return c.text("Not found", 404);
   const url = new URL(c.req.url);
   url.pathname = `${BASE_PATH}/index.html`;
   url.search = "";
   const spa = await c.env.ASSETS.fetch(new Request(url, { headers: c.req.raw.headers }));
-  return new Response(spa.body, spa);
+  const res = new Response(spa.body, spa);
+  res.headers.set("Cache-Control", "no-cache");
+  return res;
 });
 
 app.all("*", (c) => c.text("Not found", 404));

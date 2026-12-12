@@ -62,9 +62,10 @@ export function readCachedSnapshot(): Snapshot | null {
 }
 
 export async function fetchSnapshot(): Promise<Snapshot> {
-  // Default cache mode: the browser honours the server ETag, so an
-  // unchanged snapshot revalidates cheaply (304) in the background.
-  const snapshot = await request<Snapshot>("/public/snapshot");
+  // no-cache = always revalidate with the ETag (304 when unchanged,
+  // zero D1 on edge hit) instead of blindly serving max-age copies —
+  // otherwise admin settings/people edits stay invisible for minutes.
+  const snapshot = await request<Snapshot>("/public/snapshot", { cache: "no-cache" });
   try {
     localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snapshot));
   } catch {
