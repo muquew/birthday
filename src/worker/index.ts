@@ -5,6 +5,13 @@ import { createApiApp } from "./routes.js";
 
 const app = new Hono<AppEnv>();
 
+app.use("*", async (c, next) => {
+  await next();
+  c.header("X-Content-Type-Options", "nosniff");
+  c.header("Referrer-Policy", "same-origin");
+  c.header("X-Frame-Options", "DENY");
+});
+
 app.get("/", (c) => c.redirect(`${BASE_PATH}/`));
 
 app.route(`${BASE_PATH}/api`, createApiApp());

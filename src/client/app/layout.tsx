@@ -39,12 +39,16 @@ export function PublicLayout() {
       <main>
         <Outlet />
       </main>
-      {correctionContact ? (
-        <footer className="public-footer">
-          <span>纠错</span>
-          <small>{correctionContact}</small>
-        </footer>
-      ) : null}
+      <footer className="public-footer">
+        <a className="footer-subscribe" href="/xingxing/api/public/calendar.ics">
+          订阅生日日历
+        </a>
+        {correctionContact ? (
+          <span className="footer-correction">
+            纠错 <small>{correctionContact}</small>
+          </span>
+        ) : null}
+      </footer>
       <nav className="mobile-tabbar" aria-label="移动端公共导航">
         {publicNav}
       </nav>

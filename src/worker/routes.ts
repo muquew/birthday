@@ -22,6 +22,7 @@ import {
   updateBirthday
 } from "./repository.js";
 import { getSiteSettings, updateSiteSettings } from "./settings.js";
+import { buildIcs } from "./ics.js";
 import {
   birthdayIdentity,
   formatLunarDate,
@@ -135,6 +136,18 @@ export function createApiApp() {
       return typeof daysUntil === "number" && daysUntil >= 0 && daysUntil <= days;
     });
     return c.json({ birthdays, days });
+  });
+
+  app.get("/public/calendar.ics", async (c) => {
+    const [records, settings] = await Promise.all([
+      listBirthdays(c.env.DB, false),
+      getSiteSettings(c.env.DB)
+    ]);
+    return c.text(buildIcs(records, todayInTimeZone(), settings.siteName), 200, {
+      "Content-Type": "text/calendar; charset=utf-8",
+      "Content-Disposition": 'inline; filename="xingxing-birthdays.ics"',
+      "Cache-Control": "public, max-age=3600"
+    });
   });
 
   app.get("/public/settings", async (c) =>
