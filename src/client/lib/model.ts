@@ -19,7 +19,12 @@ import {
   weekdayLabel,
   type LocalDate
 } from "../../shared/calendar.js";
-import { DEFAULT_SETTINGS } from "../../shared/validate.js";
+const DEFAULT_SETTINGS = {
+  siteName: "星星生日墙",
+  correctionContact: "如发现姓名、日期或农历规则有误，请联系管理员修正。",
+  defaultUpcomingDays: 30,
+  greetingTemplates: [] as string[]
+};
 
 export type { AdminState, AuditIssue, ImportPreview, LocalDate, OpLog, Person, PersonInput, PublicPerson, Settings, Snapshot };
 

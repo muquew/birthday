@@ -64,7 +64,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string>();
   const [theme, setThemeState] = useState<ThemeName>(() => savedTheme() ?? systemTheme());
   const themeChosen = useRef(savedTheme() !== null);
-  const [today] = useState<LocalDate>(() => todayLocal());
+  const [today, setToday] = useState<LocalDate>(() => todayLocal());
   const versionRef = useRef<unknown>(snapshot ? (snapshot as { version?: unknown }).version : undefined);
 
   useEffect(() => {
@@ -122,6 +122,27 @@ export function SiteProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     reload();
+  }, [reload]);
+
+  // A tab/PWA left open overnight must not keep showing yesterday:
+  // re-check the date every minute and on return to foreground.
+  useEffect(() => {
+    const check = () => {
+      const now = todayLocal();
+      setToday((prev) => {
+        if (prev.year !== now.year || prev.month !== now.month || prev.day !== now.day) {
+          reload();
+          return now;
+        }
+        return prev;
+      });
+    };
+    const timer = window.setInterval(check, 60_000);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+    };
   }, [reload]);
 
   const value = useMemo<SiteState>(() => {

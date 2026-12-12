@@ -126,7 +126,7 @@ export function YearPage() {
       map.set(month, [...(map.get(month) ?? []), person]);
     }
     for (const list of map.values())
-      list.sort((a, b) => a.next!.date.day - b.next!.date.day || a.name.localeCompare(b.name, "zh-CN"));
+      list.sort((a, b) => a.next!.daysUntil - b.next!.daysUntil || a.name.localeCompare(b.name, "zh-CN"));
     return map;
   }, [filtered]);
 
@@ -145,9 +145,8 @@ export function YearPage() {
   return (
     <div className="page-stack">
       <header className="page-head">
-        <p className="chapter-kicker">星历册</p>
         <h1>年册</h1>
-        <p className="page-lede">共 {people.length} 位星星，从本月翻起。</p>
+        <p className="page-lede">{people.length} 位星星，从本月这一章翻起。</p>
       </header>
 
       <div className="filter-bar">
@@ -191,6 +190,7 @@ export function YearPage() {
           <nav className="month-nav" aria-label="月份快速导航">
             {order.map((month) => {
               const count = byMonth.get(month)?.length ?? 0;
+              if (hasFilter && count === 0) return null;
               return (
                 <a key={month} href={`#month-${month}`}
                   className={`${month === today.month ? "is-current" : ""}${count === 0 ? " is-empty" : ""}`}
@@ -207,14 +207,14 @@ export function YearPage() {
               );
             })}
           </nav>
-          {order.map((month, i) => {
+          {order.map((month) => {
             const list = byMonth.get(month) ?? [];
             if (hasFilter && list.length === 0) return null;
             return (
               <section key={month} id={`month-${month}`} className="month-section" aria-labelledby={`month-${month}-title`}>
                 <div className="month-section-head">
                   <h2 id={`month-${month}-title`}>
-                    <span className="chapter-no">第{["一","二","三","四","五","六","七","八","九","十","十一","十二"][i]}章</span>
+                    <span className="chapter-no">第{["一","二","三","四","五","六","七","八","九","十","十一","十二"][month - 1]}章</span>
                     {MONTH_NAMES[month - 1]}
                     {month === today.month && <span className="current-tag">本月</span>}
                   </h2>

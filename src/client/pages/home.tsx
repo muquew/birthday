@@ -74,22 +74,11 @@ export function HomePage() {
           </p>
           <p className="hero-lede">
             {todayPeople.length > 0
-              ? `今天有 ${todayPeople.length} 位生日，别忘了送上祝福。`
+              ? `今天是 ${todayPeople.map((p) => p.name).join("、")} 的生日，祝福在下面，复制就能发。`
               : nearest?.next
                 ? `今天没有生日。下一位是 ${nearest.name}，在 ${formatShort(nearest.next.date)}。`
                 : "星海还空着，等第一位星星入驻。"}
           </p>
-          <div className="hero-stats" aria-label="站点概览">
-            <span>
-              <strong>{people.length}</strong> 人在星海
-            </span>
-            <span>
-              <strong>{todayPeople.length}</strong> 今日生日
-            </span>
-            <span>
-              <strong>{upcoming.length}</strong> 人在接下来 {settings.upcomingDays} 天
-            </span>
-          </div>
         </div>
         <div className="hero-sky" aria-hidden={false}>
           <BigDipper litCount={todayPeople.length} />

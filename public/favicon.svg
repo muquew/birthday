@@ -4,10 +4,12 @@
   <path d="M14 34h72" stroke="#1d5fd1" stroke-width="5"/>
   <circle cx="32" cy="25" r="3.6" fill="#1d5fd1"/>
   <circle cx="68" cy="25" r="3.6" fill="#1d5fd1"/>
-  <path d="M28 72 L39 55 L52 60 L63 48 L74 53" fill="none" stroke="#d9a441" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="28" cy="72" r="4.8" fill="#d9a441"/>
-  <circle cx="39" cy="55" r="3.8" fill="#d9a441"/>
-  <circle cx="52" cy="60" r="3.4" fill="#d9a441"/>
-  <circle cx="63" cy="48" r="4.2" fill="#d9a441"/>
-  <circle cx="74" cy="53" r="5.6" fill="#1d5fd1"/>
+  <path d="M22 66 L30 52 L44 56 L52 44 L64 50 L74 42 L82 50" fill="none" stroke="#d9a441" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="22" cy="66" r="3.3" fill="#d9a441"/>
+  <circle cx="30" cy="52" r="3.3" fill="#d9a441"/>
+  <circle cx="44" cy="56" r="3.3" fill="#d9a441"/>
+  <circle cx="52" cy="44" r="3.3" fill="#d9a441"/>
+  <circle cx="64" cy="50" r="3.3" fill="#d9a441"/>
+  <circle cx="74" cy="42" r="3.3" fill="#d9a441"/>
+  <circle cx="82" cy="50" r="4.2" fill="#1d5fd1"/>
 </svg>

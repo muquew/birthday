@@ -191,10 +191,10 @@ export function AdminImportPage() {
           <button
             type="button"
             className="btn btn-primary"
-            disabled={busy !== null || !preview || preview.importableCount === 0}
+            disabled={busy !== null || !preview || preview.importableCount === 0 || preview.invalidCount > 0}
             onClick={() => void run(false)}
           >
-            {busy === "import" ? "导入中…" : preview ? `确认导入 ${preview.importableCount} 位` : "确认导入"}
+            {busy === "import" ? "导入中…" : preview && preview.invalidCount > 0 ? `先修正 ${preview.invalidCount} 条有误记录` : preview ? `确认导入 ${preview.importableCount} 位` : "确认导入"}
           </button>
         </div>
 
@@ -312,10 +312,10 @@ export function AdminAuditPage() {
         </div>
       ) : (
         <ul className="audit-list">
-          {issues.map((issue) => {
+          {issues.map((issue, index) => {
             const meta = SEVERITY[issue.severity];
             return (
-              <li key={issue.id} className={`audit-card is-${issue.severity}`}>
+              <li key={`${issue.id}-${index}`} className={`audit-card is-${issue.severity}`}>
                 <div className="audit-head">
                   <span className="audit-badge">
                     <meta.icon size={13} /> {meta.label}

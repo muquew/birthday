@@ -12,6 +12,7 @@ import {
 import { api, ApiError } from "../lib/api.js";
 import { useAdminData } from "../lib/admin.js";
 import type { CalendarType, LeapMonthPolicy, PersonInput, PersonView } from "../lib/model.js";
+import { nextOccurrence, todayLocal, lunarDayName } from "../../shared/calendar.js";
 import { useToast } from "../lib/store.js";
 import { AdminNav } from "../components/layout.js";
 import { Avatar, CalendarBadge } from "../components/person.js";
@@ -226,7 +227,7 @@ function PersonForm({
             <select value={form.month} onChange={(e) => set("month", Number(e.target.value))}>
               {Array.from({ length: 12 }, (_, i) => (
                 <option key={i + 1} value={i + 1}>
-                  {i + 1} 月
+                  {form.calendarType === "lunar" ? ["正月","二月","三月","四月","五月","六月","七月","八月","九月","十月","冬月","腊月"][i] : `${i + 1} 月`}
                 </option>
               ))}
             </select>
@@ -234,9 +235,9 @@ function PersonForm({
           <label className="field">
             <span>{form.calendarType === "lunar" ? "农历日" : "日"}</span>
             <select value={form.day} onChange={(e) => set("day", Number(e.target.value))}>
-              {Array.from({ length: form.calendarType === "lunar" ? 30 : 31 }, (_, i) => (
+              {Array.from({ length: form.calendarType === "lunar" ? 30 : [31,29,31,30,31,30,31,31,30,31,30,31][form.month - 1] }, (_, i) => (
                 <option key={i + 1} value={i + 1}>
-                  {i + 1} 日
+                  {form.calendarType === "lunar" ? lunarDayName(i + 1) : `${i + 1} 日`}
                 </option>
               ))}
             </select>
@@ -294,11 +295,39 @@ function PersonForm({
           <Toggle label="显示年龄" hint="需要填写出生年份" checked={form.displayAge} onChange={(v) => set("displayAge", v)} />
         </div>
 
+        {(() => {
+          const occ = nextOccurrence(
+            { calendarType: form.calendarType, month: form.month, day: form.day, isLeapMonth: form.calendarType === "lunar" && form.isLeapMonth, leapMonthPolicy: form.leapMonthPolicy },
+            todayLocal()
+          );
+          return occ ? (
+            <p className="form-preview">
+              下次生日：{occ.date.year} 年 {occ.date.month} 月 {occ.date.day} 日
+              {occ.daysUntil === 0 ? "（就是今天）" : `（还有 ${occ.daysUntil} 天）`}
+              {occ.observed ? ` · ${occ.observed}` : ""}
+            </p>
+          ) : null;
+        })()}
+
         {error && (
           <p className="form-error" role="alert">
             {error}
           </p>
         )}
+
+        {(() => {
+          const occ = nextOccurrence(
+            { calendarType: form.calendarType, month: form.month, day: form.day, isLeapMonth: form.calendarType === "lunar" && form.isLeapMonth, leapMonthPolicy: form.leapMonthPolicy },
+            todayLocal()
+          );
+          return occ ? (
+            <p className="form-preview">
+              下次生日：{occ.date.year} 年 {occ.date.month} 月 {occ.date.day} 日
+              {occ.daysUntil === 0 ? "（就是今天）" : `（还有 ${occ.daysUntil} 天）`}
+              {occ.observed ? ` · ${occ.observed}` : ""}
+            </p>
+          ) : null;
+        })()}
 
         <div className="modal-actions">
           <button type="button" className="btn btn-ghost" onClick={onClose} disabled={busy}>
@@ -551,7 +580,7 @@ onClick={() => setConfirmBatchDelete(true)}
       {confirmBatchDelete && (
         <ConfirmDialog
           title={`删除已选的 ${selected.size} 位？`}
-          body="这些生日记录将被删除，此操作不可恢复。"
+          body={`将删除：${people.filter((p) => selected.has(p.id)).map((p) => p.name).join("、")}。此操作不可恢复。`}
           confirmLabel="删除"
           danger
           busy={batchBusy}
