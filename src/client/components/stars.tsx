@@ -65,14 +65,14 @@ export function BrandMark() {
       <path d="M8 32h84" stroke="currentColor" strokeWidth="5" />
       <circle cx="28" cy="22" r="4" fill="currentColor" />
       <circle cx="72" cy="22" r="4" fill="currentColor" />
-      <path d="M22 66 L30 52 L44 56 L52 44 L64 50 L74 42 L82 50" fill="none" stroke="var(--star)" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M22 66 L30 52 L44 56 L52 44 L63 50 L72 42 L79 50" fill="none" stroke="var(--star)" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
       <circle cx="22" cy="66" r="3.6" fill="var(--star)" />
       <circle cx="30" cy="52" r="3.6" fill="var(--star)" />
       <circle cx="44" cy="56" r="3.6" fill="var(--star)" />
       <circle cx="52" cy="44" r="3.6" fill="var(--star)" />
-      <circle cx="64" cy="50" r="3.6" fill="var(--star)" />
-      <circle cx="74" cy="42" r="3.6" fill="var(--star)" />
-      <circle cx="82" cy="50" r="4.6" fill="currentColor" />
+      <circle cx="63" cy="50" r="3.6" fill="var(--star)" />
+      <circle cx="72" cy="42" r="3.6" fill="var(--star)" />
+      <circle cx="79" cy="50" r="4.4" fill="currentColor" />
     </svg>
   );
 }
