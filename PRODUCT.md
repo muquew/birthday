@@ -40,7 +40,7 @@ product
 
 ### 部署维护者
 
-部署维护者负责服务器、域名、Nginx、systemd、环境变量、数据库文件和更新流程。他们需要 README 提供准确、可复制、少歧义的命令。
+部署维护者负责 Cloudflare Worker、D1 数据库、域名绑定和 secrets。他们需要 README 提供准确、可复制、少歧义的命令。
 
 ## 核心场景
 
@@ -100,7 +100,7 @@ product
 - 农历闰月生日和闰月缺失策略。
 - 下次生日日期、倒计时和年龄显示。
 - 重复记录识别。
-- SQLite 持久化。
+- Cloudflare D1（SQLite）持久化。
 
 ## 非目标
 
@@ -111,7 +111,7 @@ product
 - 多管理员权限分级。
 - 邮件、短信、微信或系统通知。
 - 复杂社群 CRM、积分、活动管理。
-- 纯静态 GitHub Pages 部署。
+- 纯静态部署（后台需要 API 与数据库）。
 - 为了视觉炫技引入重型 3D、复杂滚动叙事或大动画。
 
 这些能力以后可以讨论，但不能影响当前产品的轻量、稳定和易维护。
@@ -160,9 +160,9 @@ product
 ### 工程与部署
 
 - `npm ci`、`npm test`、`npm run build` 可重复执行。
-- Node 24+ 环境下构建和运行稳定。
-- `/xingxing`、`/xingxing/admin`、`/xingxing/api` 挂载路径一致。
-- 数据库文件位于项目目录 `data/`，可备份、可迁移。
+- 单个 Cloudflare Worker 承载 API 与前端，D1 存数据，免费额度内运行。
+- `/xingxing`、`/xingxing/admin`、`/xingxing/api` 挂载路径一致，给同域名留出其他站点空间。
+- 数据可通过后台 JSON 导出/导入迁移，D1 可用 wrangler 导出备份。
 - README 中部署和更新命令可以直接复制执行。
 
 ## 产品原则
