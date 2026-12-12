@@ -34,6 +34,7 @@ app.use("*", async (c, next) => {
   );
 });
 
+app.get("/robots.txt", (c) => c.text("User-agent: *\nAllow: /xingxing/\nDisallow: /xingxing/admin\nDisallow: /xingxing/api/\n"));
 app.get("/", (c) => c.redirect(`${BASE_PATH}/`));
 app.get(BASE_PATH, (c) => c.redirect(`${BASE_PATH}/`));
 

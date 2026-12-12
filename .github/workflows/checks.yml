@@ -1,3 +1,7 @@
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
 name: Checks
 
 on:
@@ -10,6 +14,7 @@ permissions:
 
 jobs:
   checks:
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

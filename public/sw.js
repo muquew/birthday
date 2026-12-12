@@ -5,7 +5,7 @@
  * - public snapshot: network-first, fall back to last good copy
  * - admin/auth and every non-GET: never cached, straight to network
  */
-const VERSION = "xingxing-v7.8.0";
+const VERSION = "xingxing-v7.8.2";
 const SHELL_CACHE = `${VERSION}-shell`;
 const ASSET_CACHE = `${VERSION}-assets`;
 const DATA_CACHE = `${VERSION}-data`;
