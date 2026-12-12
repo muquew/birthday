@@ -26,15 +26,19 @@ export const THEMES: { name: ThemeName; label: string }[] = [
   { name: "night", label: "夜空" }
 ];
 
-const THEME_KEY = "xingxing.theme.v6";
+const THEME_KEY = "xingxing.theme.v7";
 
-function initialTheme(): ThemeName {
+function savedTheme(): ThemeName | null {
   try {
     const saved = localStorage.getItem(THEME_KEY);
     if (saved === "warm" || saved === "clear" || saved === "night") return saved;
   } catch {
     /* ignore */
   }
+  return null;
+}
+
+function systemTheme(): ThemeName {
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "night" : "warm";
 }
 
@@ -58,18 +62,39 @@ export function SiteProvider({ children }: { children: ReactNode }) {
     readCachedSnapshot() ? "ready" : "loading"
   );
   const [error, setError] = useState<string>();
-  const [theme, setThemeState] = useState<ThemeName>(initialTheme);
+  const [theme, setThemeState] = useState<ThemeName>(() => savedTheme() ?? systemTheme());
+  const themeChosen = useRef(savedTheme() !== null);
   const [today] = useState<LocalDate>(() => todayLocal());
   const versionRef = useRef<unknown>(snapshot ? (snapshot as { version?: unknown }).version : undefined);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    const color = theme === "night" ? "#0c1226" : theme === "clear" ? "#eef3f2" : "#f6efe3";
+    document
+      .querySelectorAll('meta[name="theme-color"]')
+      .forEach((meta) => meta.setAttribute("content", color));
+  }, [theme]);
+
+  // Follow the system until the visitor picks a theme themselves;
+  // only a manual pick is persisted.
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = () => {
+      if (!themeChosen.current) setThemeState(systemTheme());
+    };
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, []);
+
+  const setTheme = useCallback((next: ThemeName) => {
+    themeChosen.current = true;
+    setThemeState(next);
     try {
-      localStorage.setItem(THEME_KEY, theme);
+      localStorage.setItem(THEME_KEY, next);
     } catch {
       /* ignore */
     }
-  }, [theme]);
+  }, []);
 
   const reload = useCallback(() => {
     fetchSnapshot()
@@ -110,10 +135,10 @@ export function SiteProvider({ children }: { children: ReactNode }) {
       today,
       todayPeople: people.filter((p) => p.next?.daysUntil === 0),
       theme,
-      setTheme: setThemeState,
+      setTheme,
       reload
     };
-  }, [snapshot, status, error, today, theme, reload]);
+  }, [snapshot, status, error, today, theme, setTheme, reload]);
 
   return <SiteContext.Provider value={value}>{children}</SiteContext.Provider>;
 }

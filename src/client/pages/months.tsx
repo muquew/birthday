@@ -25,7 +25,7 @@ export function MonthsPage() {
   useEffect(() => {
     if (status !== "ready" || !location.hash) return;
     const target = document.querySelector(location.hash);
-    target?.scrollIntoView({ behavior: "smooth", block: "start" });
+    target?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   }, [status, location.hash]);
 
   if (status === "loading") return <LoadingState />;
@@ -37,9 +37,8 @@ export function MonthsPage() {
   return (
     <div className="page-stack">
       <header className="page-head">
-        <p className="eyebrow">BY MONTH</p>
         <h1>按月份</h1>
-        <p className="page-lede">按下一次生日所在的月份排列，从本月开始。</p>
+        <p className="page-lede">从本月开始，往后十二个月。</p>
       </header>
 
       <nav className="month-nav" aria-label="月份快速导航">
@@ -52,7 +51,11 @@ export function MonthsPage() {
               className={`${month === today.month ? "is-current" : ""}${count === 0 ? " is-empty" : ""}`}
               onClick={(e) => {
                 e.preventDefault();
-                document.querySelector(`#month-${month}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+                history.replaceState(null, "", `#month-${month}`);
+                document.querySelector(`#month-${month}`)?.scrollIntoView({
+                  behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+                  block: "start"
+                });
               }}
             >
               {month}月
@@ -74,12 +77,12 @@ export function MonthsPage() {
                   {MONTH_NAMES[month - 1]}
                   {month === today.month && <span className="current-tag">本月</span>}
                 </h2>
-                <span>{list.length > 0 ? `${list.length} 位生日` : "暂无生日"}</span>
+                <span>{list.length > 0 ? `${list.length} 位生日` : ""}</span>
               </div>
               {list.length > 0 ? (
                 <PersonList people={list} />
               ) : (
-                <p className="month-empty">这个月没有生日，星空安静。</p>
+                <p className="month-empty-line">这个月没有生日。</p>
               )}
             </section>
           );

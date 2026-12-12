@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 /**
  * 北斗七星 — hand-placed constellation. Star positions follow the
  * familiar dipper silhouette (天枢 → 摇光), sizes vary like magnitudes.
@@ -18,16 +20,17 @@ const DUST = [
 ] as const;
 
 export function BigDipper({ litCount = 0, compact = false }: { litCount?: number; compact?: boolean }) {
+  const glowId = useId().replace(/[^a-zA-Z0-9]/g, "");
   const path = STARS.map((s, i) => `${i === 0 ? "M" : "L"}${s.x} ${s.y}`).join(" ");
   return (
     <svg
       className={`dipper${compact ? " is-compact" : ""}`}
       viewBox="0 0 440 218"
       role="img"
-      aria-label="北斗七星"
+      aria-label={litCount > 0 ? `北斗七星，今日点亮 ${Math.min(litCount, 7)} 颗` : "北斗七星"}
     >
       <defs>
-        <radialGradient id="star-glow">
+        <radialGradient id={`star-glow-${glowId}`}>
           <stop offset="0%" stopColor="currentColor" stopOpacity="0.55" />
           <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
         </radialGradient>
@@ -40,7 +43,7 @@ export function BigDipper({ litCount = 0, compact = false }: { litCount?: number
         const lit = i < Math.min(litCount, STARS.length);
         return (
           <g key={star.name} className={`dipper-star${lit ? " is-lit" : ""}`} style={{ animationDelay: `${i * 0.35}s` }}>
-            <circle className="star-halo" cx={star.x} cy={star.y} r={star.r * 4.4} fill="url(#star-glow)" />
+            <circle className="star-halo" cx={star.x} cy={star.y} r={star.r * 4.4} fill={`url(#star-glow-${glowId})`} />
             <circle className="star-core" cx={star.x} cy={star.y} r={star.r} />
             {!compact && (
               <text className="star-name" x={star.x} y={star.y + star.r + 17} textAnchor="middle">

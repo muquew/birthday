@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /xingxing/
+Disallow: /xingxing/admin
+Disallow: /xingxing/api/

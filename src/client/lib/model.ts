@@ -116,8 +116,11 @@ export function normalizeSettings(input: unknown): SiteSettings {
     [];
   return {
     siteName: str(s.siteName) ?? str(d.siteName) ?? "星星生日墙",
+    // Empty string is a deliberate "hide the correction panel".
     correctionContact:
-      str(s.correctionContact) ?? str(d.correctionContact) ?? "如发现日期有误，请联系管理员修正。",
+      typeof s.correctionContact === "string"
+        ? s.correctionContact
+        : (str(d.correctionContact) ?? ""),
     upcomingDays:
       num(s.defaultUpcomingDays) ?? num(s.upcomingDays) ?? num(d.defaultUpcomingDays) ?? num(d.upcomingDays) ?? 30,
     greetingTemplates: templates.filter((t): t is string => typeof t === "string" && t.trim().length > 0)

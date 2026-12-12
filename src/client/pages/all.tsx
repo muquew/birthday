@@ -18,6 +18,7 @@ const WEEKDAYS = ["一", "二", "三", "四", "五", "六", "日"];
 function CalendarView({ people }: { people: PersonView[] }) {
   const { today } = useSite();
   const [cursor, setCursor] = useState({ year: today.year, month: today.month });
+  const [expandedDay, setExpandedDay] = useState<number | null>(null);
 
   const byDay = useMemo(() => {
     const map = new Map<number, PersonView[]>();
@@ -35,11 +36,12 @@ function CalendarView({ people }: { people: PersonView[] }) {
     ...Array.from({ length: daysInMonth }, (_, i) => i + 1)
   ];
 
-  const move = (delta: number) =>
+  const move = (delta: number) => { setExpandedDay(null);
     setCursor(({ year, month }) => {
       const next = new Date(year, month - 1 + delta, 1);
       return { year: next.getFullYear(), month: next.getMonth() + 1 };
     });
+  };
 
   return (
     <div className="calendar">
@@ -52,7 +54,7 @@ function CalendarView({ people }: { people: PersonView[] }) {
         </h3>
         <div className="calendar-head-actions">
           {(cursor.year !== today.year || cursor.month !== today.month) && (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setCursor({ year: today.year, month: today.month })}>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setExpandedDay(null); setCursor({ year: today.year, month: today.month }); }}>
               回到本月
             </button>
           )}
@@ -61,7 +63,7 @@ function CalendarView({ people }: { people: PersonView[] }) {
           </button>
         </div>
       </div>
-      <div className="calendar-grid" role="grid" aria-label={`${cursor.year}年${cursor.month}月生日日历`}>
+      <div className="calendar-grid" aria-label={`${cursor.year}年${cursor.month}月生日日历`}>
         {WEEKDAYS.map((day) => (
           <span key={day} className="calendar-weekday">
             周{day}
@@ -71,20 +73,31 @@ function CalendarView({ people }: { people: PersonView[] }) {
           if (day === null) return <span key={`blank-${index}`} className="calendar-cell is-blank" />;
           const dayPeople = byDay.get(day) ?? [];
           const isToday = cursor.year === today.year && cursor.month === today.month && day === today.day;
+          const expanded = expandedDay === day;
           return (
-            <span
+            <div
               key={day}
               className={`calendar-cell${isToday ? " is-today" : ""}${dayPeople.length ? " has-birthday" : ""}`}
-              title={dayPeople.map((p) => p.name).join("、") || undefined}
+              aria-label={`${cursor.month}月${day}日${dayPeople.length ? `，${dayPeople.map((p) => p.name).join("、")}生日` : ""}`}
             >
               <span className="calendar-day">{day}</span>
-              {dayPeople.slice(0, 2).map((person) => (
+              {(expanded ? dayPeople : dayPeople.slice(0, 2)).map((person) => (
                 <span key={person.id} className="calendar-name">
                   {person.name}
                 </span>
               ))}
-              {dayPeople.length > 2 && <span className="calendar-more">+{dayPeople.length - 2} 位</span>}
-            </span>
+              {dayPeople.length > 2 && (
+                <button
+                  type="button"
+                  className="calendar-more"
+                  aria-expanded={expanded}
+                  aria-label={`${cursor.month}月${day}日${expanded ? "收起" : `展开全部 ${dayPeople.length} 位`}`}
+                  onClick={() => setExpandedDay(expanded ? null : day)}
+                >
+                  {expanded ? "收起" : `+${dayPeople.length - 2} 位`}
+                </button>
+              )}
+            </div>
           );
         })}
       </div>
@@ -128,9 +141,8 @@ export function AllPage() {
   return (
     <div className="page-stack">
       <header className="page-head">
-        <p className="eyebrow">ALL STARS</p>
         <h1>全部生日</h1>
-        <p className="page-lede">共 {people.length} 位，按下一次生日由近到远排列。</p>
+        <p className="page-lede">共 {people.length} 位，由近到远。</p>
       </header>
 
       <div className="filter-bar">
@@ -155,8 +167,8 @@ export function AllPage() {
               { value: "lunar", label: "农历" }
             ]}
           />
-          <select className="select" value={month} onChange={(e) => setMonth(Number(e.target.value))} aria-label="按月份筛选">
-            <option value={0}>所有月份</option>
+          <select className="select" value={month} onChange={(e) => setMonth(Number(e.target.value))} aria-label="按下一次生日所在月份筛选">
+            <option value={0}>下次生日月份</option>
             {Array.from({ length: 12 }, (_, i) => (
               <option key={i + 1} value={i + 1}>
                 {i + 1} 月

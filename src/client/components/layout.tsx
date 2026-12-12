@@ -38,12 +38,20 @@ export function Layout() {
   const location = useLocation();
 
   useEffect(() => {
-    document.title = settings.siteName;
-  }, [settings.siteName]);
+    const page =
+      location.pathname === "/all"
+        ? "全部生日"
+        : location.pathname === "/months"
+          ? "按月份"
+          : location.pathname.startsWith("/admin")
+            ? "管理"
+            : "";
+    document.title = page ? `${page} · ${settings.siteName}` : settings.siteName;
+  }, [settings.siteName, location.pathname]);
 
   useEffect(() => {
-    window.scrollTo({ top: 0 });
-  }, [location.pathname]);
+    if (!location.hash) window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+  }, [location.pathname, location.hash]);
 
   return (
     <div className="shell">
@@ -72,9 +80,7 @@ export function Layout() {
       </main>
 
       <footer className="footer">
-        <p>
-          {settings.siteName} · 公历与农历生日，一处安放
-        </p>
+        <p>{settings.siteName}</p>
         <p className="footer-sub">北斗七星为记，愿每个日子都被记得。</p>
       </footer>
 

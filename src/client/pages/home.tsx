@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, CalendarPlus, Cake, Copy, Dices, MailQuestion, Sparkles } from "lucide-react";
+import { ArrowRight, CalendarPlus, Cake, Copy, Dices, MailQuestion } from "lucide-react";
 import { calendarHttpUrl, calendarSubscribeUrl } from "../lib/api.js";
 import {
   FALLBACK_GREETINGS,
@@ -31,7 +31,7 @@ function GreetingCard() {
         <button
           type="button"
           className="btn btn-primary"
-          onClick={async () => toast((await copyText(greeting)) ? "祝福已复制，去送给 TA 吧" : "复制失败，请手动选取文字")}
+          onClick={async () => toast((await copyText(greeting)) ? "祝福已复制" : "复制失败，请手动选取文字")}
         >
           <Copy size={15} /> 复制祝福
         </button>
@@ -71,7 +71,7 @@ export function HomePage() {
     <div className="home">
       <section className="hero">
         <div className="hero-copy">
-          <p className="eyebrow">今日星历</p>
+          <p className="eyebrow">今日</p>
           <h1 className="hero-date">
             {today.month}月{today.day}日
             <span className="hero-weekday">{weekdayLabel(today)}</span>
@@ -81,20 +81,20 @@ export function HomePage() {
           </p>
           <p className="hero-lede">
             {todayPeople.length > 0
-              ? `今天有 ${todayPeople.length} 颗星星被点亮，别忘了送上祝福。`
+              ? `今天有 ${todayPeople.length} 位生日，别忘了送上祝福。`
               : nearest?.next
-                ? `今天没有生日。下一颗星是 ${nearest.name}，在 ${formatShort(nearest.next.date)}。`
+                ? `今天没有生日。下一位是 ${nearest.name}，在 ${formatShort(nearest.next.date)}。`
                 : "星星墙还空着，等第一位寿星入驻。"}
           </p>
           <div className="hero-stats" aria-label="站点概览">
             <span>
-              <strong>{people.length}</strong> 位星星
+              <strong>{people.length}</strong> 人在墙上
             </span>
             <span>
               <strong>{todayPeople.length}</strong> 今日生日
             </span>
             <span>
-              <strong>{upcoming.length}</strong> 近 {settings.upcomingDays} 天
+              <strong>{upcoming.length}</strong> 人在接下来 {settings.upcomingDays} 天
             </span>
           </div>
         </div>
@@ -107,14 +107,14 @@ export function HomePage() {
       </section>
 
       <section className="section" aria-labelledby="today-title">
-        <SectionHead eyebrow="TODAY" title="今日生日" />
+        <SectionHead id="today-title" title="今日生日" />
         {todayPeople.length > 0 ? (
           <>
             <ul className="today-grid">
               {todayPeople.map((person) => (
                 <li key={person.id} className="today-card">
                   <Avatar person={person} size="lg" />
-                  <div>
+                  <div className="today-main">
                     <p className="today-name">
                       {person.name}
                       {person.age !== undefined && <span>{person.age} 岁</span>}
@@ -133,7 +133,7 @@ export function HomePage() {
         ) : (
           <EmptyState
             title="今天没有生日"
-            hint={nearest?.next ? `下一位是 ${nearest.name}，${formatShort(nearest.next.date)} 见。` : "可以先去看看全部生日。"}
+            hint={nearest?.next ? `${formatShort(nearest.next.date)} 是 ${nearest.name} 的生日。` : "可以先去看看全部生日。"}
             action={
               <Link className="btn btn-ghost" to="/all">
                 查看全部生日 <ArrowRight size={15} />
@@ -145,7 +145,7 @@ export function HomePage() {
 
       <section className="section" aria-labelledby="upcoming-title">
         <SectionHead
-          eyebrow="UPCOMING"
+          id="upcoming-title"
           title={`接下来 ${settings.upcomingDays} 天`}
           action={
             <Link className="text-link" to="/all">
@@ -161,7 +161,7 @@ export function HomePage() {
       </section>
 
       <section className="section" aria-labelledby="months-title">
-        <SectionHead eyebrow="MONTHS" title="按月份找" />
+        <SectionHead id="months-title" title="按月份找" />
         <div className="month-grid">
           {MONTH_NAMES.map((name, i) => (
             <Link
@@ -176,13 +176,13 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="section duo">
+      <section className={`section${settings.correctionContact.trim() ? " duo" : ""}`}>
         <div className="panel subscribe-panel">
           <span className="panel-icon" aria-hidden>
             <CalendarPlus size={20} />
           </span>
           <h3>订阅到日历</h3>
-          <p>把所有生日放进手机日历，到了日子自动提醒，不用惦记。</p>
+          <p>放进手机日历，提前一天提醒。</p>
           <div className="panel-actions">
             <a className="btn btn-primary" href={calendarSubscribeUrl()}>
               订阅日历
@@ -198,18 +198,15 @@ export function HomePage() {
             </button>
           </div>
         </div>
+        {settings.correctionContact.trim() && (
         <div className="panel">
           <span className="panel-icon" aria-hidden>
             <MailQuestion size={20} />
           </span>
           <h3>日期不对？</h3>
           <p>{settings.correctionContact}</p>
-          <div className="panel-actions">
-            <span className="panel-note">
-              <Sparkles size={14} /> 公历、农历与闰月都按规则换算
-            </span>
-          </div>
         </div>
+        )}
       </section>
     </div>
   );

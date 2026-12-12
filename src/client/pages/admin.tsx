@@ -1,8 +1,6 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Cake,
-  Eye,
   EyeOff,
   LockKeyhole,
   LogOut,
@@ -10,7 +8,6 @@ import {
   Plus,
   Search,
   Trash2,
-  Users
 } from "lucide-react";
 import { api, ApiError } from "../lib/api.js";
 import { useAdminData } from "../lib/admin.js";
@@ -26,7 +23,7 @@ import { ConfirmDialog, EmptyState, ErrorState, LoadingState, Modal, Segmented, 
 export function AdminLoginPage() {
   const navigate = useNavigate();
   const toast = useToast();
-  const [username, setUsername] = useState("");
+  const [username, setUsername] = useState("admin");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -56,7 +53,7 @@ export function AdminLoginPage() {
           <LockKeyhole size={20} />
         </span>
         <h1>管理员登录</h1>
-        <p>输入管理员账号，进入星星墙工作台。</p>
+
         <label className="field">
           <span>用户名</span>
           <input
@@ -64,8 +61,7 @@ export function AdminLoginPage() {
             onChange={(e) => setUsername(e.target.value)}
             autoComplete="username"
             required
-            autoFocus
-            placeholder="管理员用户名"
+
           />
         </label>
         <label className="field">
@@ -142,8 +138,14 @@ function PersonForm({
   const [error, setError] = useState<string>();
   const [duplicate, setDuplicate] = useState(false);
   const [busy, setBusy] = useState(false);
-  const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
+  const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
+    // Any identity change invalidates a previous duplicate warning.
+    if (["name", "calendarType", "year", "month", "day", "isLeapMonth", "leapMonthPolicy"].includes(key)) {
+      setDuplicate(false);
+      setError(undefined);
+    }
     setForm((current) => ({ ...current, [key]: value }));
+  };
 
   const save = async (allowDuplicate: boolean) => {
     const year = form.year.trim() ? Number(form.year) : undefined;
@@ -217,7 +219,7 @@ function PersonForm({
         <div className="field-grid">
           <label className="field">
             <span>出生年份（可空）</span>
-            <input inputMode="numeric" value={form.year} onChange={(e) => set("year", e.target.value.replace(/[^\d]/g, "").slice(0, 4))} placeholder="如 2000" />
+            <input inputMode="numeric" value={form.year} onChange={(e) => set("year", e.target.value.replace(/[^\d]/g, "").slice(0, 4))} placeholder="2000" />
           </label>
           <label className="field">
             <span>{form.calendarType === "lunar" ? "农历月" : "月"}</span>
@@ -284,7 +286,7 @@ function PersonForm({
 
         <label className="field">
           <span>备注（仅管理员可见）</span>
-          <input value={form.note} onChange={(e) => set("note", e.target.value)} maxLength={200} placeholder="可空" />
+          <input value={form.note} onChange={(e) => set("note", e.target.value)} maxLength={2000} />
         </label>
 
         <div className="form-subpanel">
@@ -333,6 +335,7 @@ export function AdminPage() {
   const [deleting, setDeleting] = useState<PersonView | null>(null);
   const [batchBusy, setBatchBusy] = useState(false);
   const [batchGroup, setBatchGroup] = useState("");
+  const [confirmBatchDelete, setConfirmBatchDelete] = useState(false);
 
   const people = useMemo(() => data?.people ?? [], [data]);
   const groups = useMemo(
@@ -392,8 +395,8 @@ export function AdminPage() {
     <div className="page-stack">
       <header className="page-head admin-head">
         <div>
-          <p className="eyebrow">ADMIN</p>
           <h1>工作台</h1>
+          <p className="page-lede">{data ? `${stats.total} 条记录 · ${stats.visible} 公开 · ${stats.hidden} 隐藏${stats.today ? ` · 今日 ${stats.today} 位生日` : ""}` : " "}</p>
         </div>
         <div className="admin-head-actions">
           <button type="button" className="btn btn-ghost" onClick={() => void logout()}>
@@ -412,29 +415,6 @@ export function AdminPage() {
         <ErrorState message={error} onRetry={() => void reload()} />
       ) : (
         <>
-          <div className="stat-row">
-            <div className="stat-card">
-              <Users size={18} aria-hidden />
-              <strong>{stats.total}</strong>
-              <span>全部记录</span>
-            </div>
-            <div className="stat-card">
-              <Eye size={18} aria-hidden />
-              <strong>{stats.visible}</strong>
-              <span>公开显示</span>
-            </div>
-            <div className="stat-card">
-              <EyeOff size={18} aria-hidden />
-              <strong>{stats.hidden}</strong>
-              <span>已隐藏</span>
-            </div>
-            <div className="stat-card">
-              <Cake size={18} aria-hidden />
-              <strong>{stats.today}</strong>
-              <span>今日生日</span>
-            </div>
-          </div>
-
           <div className="filter-bar">
             <label className="search-field">
               <Search size={16} aria-hidden />
@@ -488,9 +468,7 @@ export function AdminPage() {
                 type="button"
                 className="btn btn-danger-ghost btn-sm"
                 disabled={batchBusy}
-                onClick={() => {
-                  if (window.confirm(`确定删除已选的 ${selected.size} 位吗？此操作不可恢复。`)) void runBatch("delete", {}, "删除");
-                }}
+onClick={() => setConfirmBatchDelete(true)}
               >
                 删除
               </button>
@@ -568,6 +546,20 @@ export function AdminPage() {
           groups={groups}
           onClose={() => setEditing(null)}
           onSaved={() => void reload()}
+        />
+      )}
+      {confirmBatchDelete && (
+        <ConfirmDialog
+          title={`删除已选的 ${selected.size} 位？`}
+          body="这些生日记录将被删除，此操作不可恢复。"
+          confirmLabel="删除"
+          danger
+          busy={batchBusy}
+          onClose={() => setConfirmBatchDelete(false)}
+          onConfirm={async () => {
+            await runBatch("delete", {}, "删除");
+            setConfirmBatchDelete(false);
+          }}
         />
       )}
       {deleting && (

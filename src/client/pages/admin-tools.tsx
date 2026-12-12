@@ -5,6 +5,7 @@ import {
   Download,
   FileUp,
   History,
+  Eye,
   Info,
   Save
 } from "lucide-react";
@@ -20,13 +21,12 @@ import {
 } from "../lib/model.js";
 import { useSite, useToast } from "../lib/store.js";
 import { AdminNav } from "../components/layout.js";
-import { EmptyState, ErrorState, LoadingState, Segmented, Toggle } from "../components/ui.js";
+import { ConfirmDialog, EmptyState, ErrorState, LoadingState, Segmented, Toggle } from "../components/ui.js";
 
 function AdminHead({ title, lede }: { title: string; lede?: string }) {
   return (
     <>
       <header className="page-head">
-        <p className="eyebrow">ADMIN</p>
         <h1>{title}</h1>
         {lede && <p className="page-lede">{lede}</p>}
       </header>
@@ -39,6 +39,9 @@ function AdminHead({ title, lede }: { title: string; lede?: string }) {
 
 export function AdminImportPage() {
   const toast = useToast();
+  const { data: adminData, reload: reloadAdmin } = useAdminData();
+  const [confirmReplace, setConfirmReplace] = useState(false);
+  const replaceConfirmed = useRef(false);
   const { reload } = useSite();
   const [format, setFormat] = useState<"json" | "csv">("json");
   const [mode, setMode] = useState<"append" | "replace">("append");
@@ -51,17 +54,24 @@ export function AdminImportPage() {
 
   const run = async (dryRun: boolean) => {
     if (!content.trim()) {
+      replaceConfirmed.current = false;
       setError("请先粘贴内容或选择文件。");
       return;
     }
-    if (!dryRun && mode === "replace" && !window.confirm("「替换全部」会先清空现有记录再导入，确定继续吗？")) return;
+    if (!dryRun && format === "json" && mode === "replace" && !replaceConfirmed.current) {
+      setConfirmReplace(true);
+      return;
+    }
+    replaceConfirmed.current = false;
     setBusy(dryRun ? "preview" : "import");
     setError(undefined);
     try {
-      const result = await api.importData({ format, content, mode, dryRun, skipDuplicates });
+      const result = await api.importData({ format, content, mode: format === "csv" ? "append" : mode, dryRun, skipDuplicates });
       const normalized = normalizeImportPreview(result);
       setPreview(normalized);
       if (!dryRun) {
+        setPreview(null);
+        void reloadAdmin();
         toast(
           normalized.importedCount !== undefined
             ? `导入完成，新增 ${normalized.importedCount} 位`
@@ -84,7 +94,7 @@ export function AdminImportPage() {
 
   return (
     <div className="page-stack">
-      <AdminHead title="导入导出" lede="先预览、确认无误再导入；导出可作备份。" />
+      <AdminHead title="导入导出" />
 
       <section className="panel">
         <h3>导出备份</h3>
@@ -101,6 +111,7 @@ export function AdminImportPage() {
 
       <section className="panel">
         <h3>导入生日</h3>
+        <fieldset disabled={busy !== null} className="import-fieldset">
         <div className="filter-row import-controls">
           <Segmented
             label="导入格式"
@@ -118,7 +129,7 @@ export function AdminImportPage() {
             <Segmented
               label="导入方式"
               value={mode}
-              onChange={setMode}
+              onChange={(value) => { setMode(value); setPreview(null); }}
               options={[
                 { value: "append", label: "追加" },
                 { value: "replace", label: "替换全部" }
@@ -164,7 +175,7 @@ export function AdminImportPage() {
           label="跳过重复记录"
           hint="与现有记录同名同日期的行不导入"
           checked={skipDuplicates}
-          onChange={setSkipDuplicates}
+          onChange={(value) => { setSkipDuplicates(value); setPreview(null); }}
         />
 
         {error && (
@@ -187,6 +198,22 @@ export function AdminImportPage() {
           </button>
         </div>
 
+        </fieldset>
+        {confirmReplace && (
+          <ConfirmDialog
+            title="替换全部记录？"
+            body={`将清空现有 ${adminData?.people.length ?? 0} 条记录，再导入预览中的 ${preview?.importableCount ?? 0} 位。此操作不可恢复，建议先导出备份。`}
+            confirmLabel="清空并导入"
+            danger
+            busy={busy === "import"}
+            onClose={() => setConfirmReplace(false)}
+            onConfirm={() => {
+              replaceConfirmed.current = true;
+              setConfirmReplace(false);
+              void run(false);
+            }}
+          />
+        )}
         {preview && (
           <div className="preview-box">
             <div className="preview-stats">
@@ -247,7 +274,7 @@ export function AdminImportPage() {
 
 const SEVERITY = {
   bad: { label: "需处理", icon: AlertTriangle },
-  warn: { label: "请留意", icon: AlertTriangle },
+  warn: { label: "请留意", icon: Eye },
   info: { label: "提示", icon: Info }
 } as const;
 
@@ -270,7 +297,7 @@ export function AdminAuditPage() {
 
   return (
     <div className="page-stack">
-      <AdminHead title="数据检查" lede="重复、闰月、缺年份等容易出错的地方，一次看清。" />
+      <AdminHead title="数据检查" />
       {error ? (
         <ErrorState message={error} onRetry={load} />
       ) : issues === null ? (
@@ -315,6 +342,13 @@ export function AdminAuditPage() {
   );
 }
 
+function formatLogTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  const pad = (n: number, w = 2) => String(n).padStart(w, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}.${pad(date.getMilliseconds(), 3)}`;
+}
+
 /* ---------------- logs ----------------------------------------------- */
 
 export function AdminLogsPage() {
@@ -323,7 +357,7 @@ export function AdminLogsPage() {
 
   return (
     <div className="page-stack">
-      <AdminHead title="操作记录" lede="最近的管理操作，按时间倒序。" />
+      <AdminHead title="操作记录" lede={logs.length ? `最近 ${logs.length} 条` : undefined} />
       {loading && !data ? (
         <LoadingState />
       ) : error && !data ? (
@@ -345,7 +379,7 @@ export function AdminLogsPage() {
                 {log.detail && <p className="log-detail">{log.detail}</p>}
               </div>
               <time className="log-time" dateTime={log.createdAt}>
-                {log.createdAt ? new Date(log.createdAt).toLocaleString("zh-CN", { hour12: false }) : ""}
+                {log.createdAt ? formatLogTime(log.createdAt) : ""}
               </time>
             </li>
           ))}
@@ -368,8 +402,10 @@ export function AdminSettingsPage() {
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string>();
 
+  const dirtyRef = useRef(false);
+  const markDirty = () => { dirtyRef.current = true; };
   useEffect(() => {
-    if (!data) return;
+    if (!data || dirtyRef.current) return;
     setSiteName(data.settings.siteName);
     setCorrectionContact(data.settings.correctionContact);
     setUpcomingDays(data.settings.upcomingDays);
@@ -379,12 +415,16 @@ export function AdminSettingsPage() {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const list = templates.split("\n").map((t) => t.trim()).filter(Boolean);
+    if (list.length === 0 || list.length > 30 || list.some((t) => t.length > 180)) {
+      setFormError("祝福模板请保留 1–30 条，每条不超过 180 字。");
+      return;
+    }
     if (!siteName.trim()) {
       setFormError("站点名不能为空。");
       return;
     }
-    if (upcomingDays < 1 || upcomingDays > 365) {
-      setFormError("近期天数请填写 1–365。");
+    if (upcomingDays < 1 || upcomingDays > 366) {
+      setFormError("近期天数请填写 1–366。");
       return;
     }
     setBusy(true);
@@ -398,6 +438,7 @@ export function AdminSettingsPage() {
           greetingTemplates: list
         })
       );
+      dirtyRef.current = false;
       toast("设置已保存");
       reloadSite();
       await reload();
@@ -410,7 +451,7 @@ export function AdminSettingsPage() {
 
   return (
     <div className="page-stack">
-      <AdminHead title="站点设置" lede="名称、纠错说明、近期范围与祝福模板。" />
+      <AdminHead title="站点设置" />
       {loading && !data ? (
         <LoadingState />
       ) : error && !data ? (
@@ -419,27 +460,27 @@ export function AdminSettingsPage() {
         <form className="panel settings-form" onSubmit={submit}>
           <label className="field">
             <span>站点名</span>
-            <input value={siteName} onChange={(e) => setSiteName(e.target.value)} maxLength={30} required />
+            <input value={siteName} onChange={(e) => { markDirty(); setSiteName(e.target.value); }} maxLength={40} required />
           </label>
           <label className="field">
             <span>纠错说明</span>
-            <textarea value={correctionContact} onChange={(e) => setCorrectionContact(e.target.value)} rows={2} maxLength={300} />
+            <textarea value={correctionContact} onChange={(e) => { markDirty(); setCorrectionContact(e.target.value); }} rows={2} maxLength={160} />
           </label>
           <label className="field field-narrow">
             <span>首页「接下来」天数</span>
             <input
               type="number"
               min={1}
-              max={365}
-              value={upcomingDays}
-              onChange={(e) => setUpcomingDays(Number(e.target.value))}
+              max={366}
+              value={upcomingDays || ""}
+              onChange={(e) => { markDirty(); setUpcomingDays(e.target.value === "" ? 0 : Number(e.target.value)); }}
             />
           </label>
           <label className="field">
             <span>祝福模板（每行一句）</span>
             <textarea
               value={templates}
-              onChange={(e) => setTemplates(e.target.value)}
+              onChange={(e) => { markDirty(); setTemplates(e.target.value); }}
               rows={10}
               placeholder={"祝 {names} 生日快乐！\n今天把最亮的一颗星留给 {names}。"}
             />
