@@ -39,9 +39,9 @@ npm run build && npm run dev:worker   # http://127.0.0.1:8787/xingxing/
 - 公开端只下发公开记录，不带备注；年份只在显示年龄时下发。
 - 密钥只走 GitHub Secrets / `wrangler secret put`，不进仓库。
 
-## 发版
+## 上线
 
-推 `main` 自动部署。发版改 `package.json` 版本，`CHANGELOG.md` 写用户能感知到的变化，打 `vX.Y.Z` 标签建 Release，只留当前版本。
+推 `main` 自动部署，这就是上线。不发 GitHub Release。改动值得记一笔时，升 `package.json` 版本并在 `CHANGELOG.md` 写用户能感知到的变化；`vX.Y.Z` 标签可打可不打，只作版本标记。
 
 提交按块来，Conventional Commits。依赖每月分组更新，大版本单独看。
 
