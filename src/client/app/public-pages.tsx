@@ -15,7 +15,6 @@ export function HomePage() {
   const settings = usePublicSettings();
   const [copyMessage, setCopyMessage] = useState("");
   const [greetingIndex, setGreetingIndex] = useState(0);
-  const siteName = settings.data?.siteName ?? "星星生日墙";
   const upcomingDays = settings.data?.defaultUpcomingDays ?? 30;
   const today = birthdays.data?.filter((item) => item.occurrence?.daysUntil === 0) ?? [];
   const starBirthdays = birthdays.data?.slice(0, 7) ?? [];
