@@ -3,12 +3,12 @@
   "short_name": "生日墙",
   "id": "/xingxing/",
   "lang": "zh-CN",
-  "description": "把生日认真放好：今日生日、近期提醒、公历与农历。",
+  "description": "每位星星的日子，都值得被记得：今日生日、年册、公历与农历。",
   "start_url": "/xingxing/",
   "scope": "/xingxing/",
   "display": "standalone",
-  "background_color": "#f6efe3",
-  "theme_color": "#f6efe3",
+  "background_color": "#eef3fb",
+  "theme_color": "#eef3fb",
   "icons": [
     {
       "src": "/xingxing/icon-192.png",

@@ -1,13 +1,12 @@
 import { useEffect } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import { CalendarRange, House, LayoutGrid, Settings2 } from "lucide-react";
+import { BookOpen, Settings2, Sparkles } from "lucide-react";
 import { THEMES, useSite } from "../lib/store.js";
 import { BrandMark } from "./stars.js";
 
 const NAV = [
-  { to: "/", label: "首页", icon: House, end: true },
-  { to: "/all", label: "全部生日", icon: LayoutGrid, end: false },
-  { to: "/months", label: "按月份", icon: CalendarRange, end: false },
+  { to: "/", label: "今日", icon: Sparkles, end: true },
+  { to: "/year", label: "年册", icon: BookOpen, end: false },
   { to: "/admin", label: "管理", icon: Settings2, end: false }
 ];
 
@@ -39,11 +38,9 @@ export function Layout() {
 
   useEffect(() => {
     const page =
-      location.pathname === "/all"
-        ? "全部生日"
-        : location.pathname === "/months"
-          ? "按月份"
-          : location.pathname.startsWith("/admin")
+      location.pathname === "/year"
+        ? "年册"
+        : location.pathname.startsWith("/admin")
             ? "管理"
             : "";
     document.title = page ? `${page} · ${settings.siteName}` : settings.siteName;
@@ -61,7 +58,7 @@ export function Layout() {
             <BrandMark />
             <span className="brand-text">
               <strong>{settings.siteName}</strong>
-              <small>把生日认真放好</small>
+              <small>每位星星的日子</small>
             </span>
           </Link>
           <nav className="topnav" aria-label="主导航">
@@ -81,7 +78,7 @@ export function Layout() {
 
       <footer className="footer">
         <p>{settings.siteName}</p>
-        <p className="footer-sub">北斗七星为记，愿每个日子都被记得。</p>
+        <p className="footer-sub">北斗为记，愿每位星星的日子都被记得。</p>
       </footer>
 
       <nav className="tabbar" aria-label="底部导航">

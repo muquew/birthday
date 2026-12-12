@@ -46,8 +46,8 @@ test("calendar feed is valid ics and hides hidden people", async ({ request }) =
   expect(body).not.toContain("隐藏星");
 });
 
-test("all page search, filter and calendar view", async ({ page }) => {
-  await page.goto("/xingxing/all");
+test("year almanac search, filter and calendar view", async ({ page }) => {
+  await page.goto("/xingxing/year");
   await expect(page.getByText("今日星").first()).toBeVisible();
   await page.getByLabel("搜索生日").fill("农历");
   await expect(page.getByText("农历星")).toBeVisible();
@@ -59,7 +59,7 @@ test("all page search, filter and calendar view", async ({ page }) => {
 
 test("theme switch persists", async ({ page }) => {
   await page.goto("/xingxing/");
-  await page.getByRole("button", { name: "夜空主题" }).click();
+  await page.getByRole("button", { name: "北斗夜主题" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
@@ -73,9 +73,9 @@ async function axeClean(page: Page) {
 }
 
 for (const theme of ["warm", "clear", "night"]) {
-  test(`a11y ${theme}: home/all/months/login`, async ({ page }) => {
+  test(`a11y ${theme}: home/year/login`, async ({ page }) => {
     await page.addInitScript((t) => localStorage.setItem("xingxing.theme.v7", t), theme);
-    for (const path of ["/xingxing/", "/xingxing/all", "/xingxing/months", "/xingxing/admin/login"]) {
+    for (const path of ["/xingxing/", "/xingxing/year", "/xingxing/admin/login"]) {
       await page.goto(path);
       await page.waitForLoadState("networkidle");
       await axeClean(page);
@@ -113,4 +113,11 @@ test("admin login, create, edit, delete with modal keyboard", async ({ page }, i
   await page.getByRole("button", { name: `删除 ${tempName}` }).click();
   await page.getByRole("dialog").getByRole("button", { name: "删除", exact: true }).click();
   await expect(page.getByText(tempName)).toHaveCount(0);
+});
+
+test("old /all and /months redirect to year almanac", async ({ page }) => {
+  await page.goto("/xingxing/all");
+  await expect(page.getByRole("heading", { name: "年册" })).toBeVisible();
+  await page.goto("/xingxing/months");
+  await expect(page.getByRole("heading", { name: "年册" })).toBeVisible();
 });

@@ -36,6 +36,7 @@ export function PersonRow({ person, showHidden = false }: { person: PersonView; 
   const isToday = next?.daysUntil === 0;
   return (
     <li className={`person-row${isToday ? " is-today" : ""}`}>
+      <span className="person-day" aria-hidden>{next ? next.date.day : "—"}<small>日</small></span>
       <Avatar person={person} />
       <div className="person-main">
         <p className="person-name">

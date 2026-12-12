@@ -21,9 +21,9 @@ import {
 
 export type ThemeName = "warm" | "clear" | "night";
 export const THEMES: { name: ThemeName; label: string }[] = [
+  { name: "clear", label: "星海" },
   { name: "warm", label: "暖纸" },
-  { name: "clear", label: "清透" },
-  { name: "night", label: "夜空" }
+  { name: "night", label: "北斗夜" }
 ];
 
 const THEME_KEY = "xingxing.theme.v7";
@@ -39,7 +39,7 @@ function savedTheme(): ThemeName | null {
 }
 
 function systemTheme(): ThemeName {
-  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "night" : "warm";
+  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "night" : "clear";
 }
 
 interface SiteState {
@@ -69,7 +69,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    const color = theme === "night" ? "#0c1226" : theme === "clear" ? "#eef3f2" : "#f6efe3";
+    const color = theme === "night" ? "#0a1128" : theme === "clear" ? "#eef3fb" : "#f6efe3";
     document
       .querySelectorAll('meta[name="theme-color"]')
       .forEach((meta) => meta.setAttribute("content", color));

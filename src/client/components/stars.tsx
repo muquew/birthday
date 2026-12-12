@@ -58,14 +58,19 @@ export function BigDipper({ litCount = 0, compact = false }: { litCount?: number
 }
 
 export function BrandMark() {
+  // 星历页 + 北斗 — the almanac leaf that carries the dipper (logo L2, docs/design-redesign.md §7).
   return (
-    <svg className="brand-mark" viewBox="0 0 40 40" aria-hidden>
-      <path d="M7 27 L13 15 L21 19 L27 10 L34 13" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" opacity="0.55" />
-      <circle cx="7" cy="27" r="2.6" fill="currentColor" />
-      <circle cx="13" cy="15" r="2" fill="currentColor" />
-      <circle cx="21" cy="19" r="1.8" fill="currentColor" />
-      <circle cx="27" cy="10" r="2.2" fill="currentColor" />
-      <path d="M34 6 l1.4 4.2 L39.6 11.6 l-4.2 1.4 L34 17.2 l-1.4-4.2 L28.4 11.6 l4.2-1.4 Z" fill="currentColor" />
+    <svg className="brand-mark" viewBox="0 0 100 100" aria-hidden>
+      <rect x="8" y="12" width="84" height="80" rx="14" fill="var(--surface)" stroke="currentColor" strokeWidth="5" />
+      <path d="M8 32h84" stroke="currentColor" strokeWidth="5" />
+      <circle cx="28" cy="22" r="4" fill="currentColor" />
+      <circle cx="72" cy="22" r="4" fill="currentColor" />
+      <path d="M24 74 L36 54 L50 60 L62 46 L76 52" fill="none" stroke="var(--star)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="24" cy="74" r="5.5" fill="var(--star)" />
+      <circle cx="36" cy="54" r="4.5" fill="var(--star)" />
+      <circle cx="50" cy="60" r="4" fill="var(--star)" />
+      <circle cx="62" cy="46" r="5" fill="var(--star)" />
+      <circle cx="76" cy="52" r="6.5" fill="currentColor" />
     </svg>
   );
 }

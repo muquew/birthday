@@ -14,8 +14,6 @@ import { Avatar, PersonList } from "../components/person.js";
 import { BigDipper } from "../components/stars.js";
 import { EmptyState, ErrorState, LoadingState, SectionHead } from "../components/ui.js";
 
-const MONTH_NAMES = ["一月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "十一月", "十二月"];
-
 function GreetingCard() {
   const { settings, todayPeople } = useSite();
   const toast = useToast();
@@ -57,11 +55,6 @@ export function HomePage() {
     () => people.filter((p) => p.next && p.next.daysUntil > 0 && p.next.daysUntil <= settings.upcomingDays),
     [people, settings.upcomingDays]
   );
-  const monthCounts = useMemo(() => {
-    const counts = new Array(12).fill(0) as number[];
-    for (const person of people) if (person.next) counts[person.next.date.month - 1] += 1;
-    return counts;
-  }, [people]);
   const nearest = people.find((p) => p.next && p.next.daysUntil > 0);
 
   if (status === "loading") return <LoadingState />;
@@ -71,7 +64,7 @@ export function HomePage() {
     <div className="home">
       <section className="hero">
         <div className="hero-copy">
-          <p className="eyebrow">今日</p>
+          <p className="eyebrow">今日这一页</p>
           <h1 className="hero-date">
             {today.month}月{today.day}日
             <span className="hero-weekday">{weekdayLabel(today)}</span>
@@ -84,11 +77,11 @@ export function HomePage() {
               ? `今天有 ${todayPeople.length} 位生日，别忘了送上祝福。`
               : nearest?.next
                 ? `今天没有生日。下一位是 ${nearest.name}，在 ${formatShort(nearest.next.date)}。`
-                : "星星墙还空着，等第一位寿星入驻。"}
+                : "星海还空着，等第一位星星入驻。"}
           </p>
           <div className="hero-stats" aria-label="站点概览">
             <span>
-              <strong>{people.length}</strong> 人在墙上
+              <strong>{people.length}</strong> 人在星海
             </span>
             <span>
               <strong>{todayPeople.length}</strong> 今日生日
@@ -133,10 +126,10 @@ export function HomePage() {
         ) : (
           <EmptyState
             title="今天没有生日"
-            hint={nearest?.next ? `${formatShort(nearest.next.date)} 是 ${nearest.name} 的生日。` : "可以先去看看全部生日。"}
+            hint={nearest?.next ? `${formatShort(nearest.next.date)} 是 ${nearest.name} 的生日。` : "可以先去翻翻年册。"}
             action={
-              <Link className="btn btn-ghost" to="/all">
-                查看全部生日 <ArrowRight size={15} />
+              <Link className="btn btn-ghost" to="/year">
+                翻开年册 <ArrowRight size={15} />
               </Link>
             }
           />
@@ -148,8 +141,8 @@ export function HomePage() {
           id="upcoming-title"
           title={`接下来 ${settings.upcomingDays} 天`}
           action={
-            <Link className="text-link" to="/all">
-              全部生日 <ArrowRight size={14} />
+            <Link className="text-link" to="/year">
+              年册 <ArrowRight size={14} />
             </Link>
           }
         />
@@ -160,21 +153,6 @@ export function HomePage() {
         )}
       </section>
 
-      <section className="section" aria-labelledby="months-title">
-        <SectionHead id="months-title" title="按月份找" />
-        <div className="month-grid">
-          {MONTH_NAMES.map((name, i) => (
-            <Link
-              key={name}
-              to={`/months#month-${i + 1}`}
-              className={`month-cell${today.month === i + 1 ? " is-current" : ""}${monthCounts[i] === 0 ? " is-empty" : ""}`}
-            >
-              <span className="month-name">{name}</span>
-              <span className="month-count">{monthCounts[i] > 0 ? `${monthCounts[i]} 位` : "—"}</span>
-            </Link>
-          ))}
-        </div>
-      </section>
 
       <section className={`section${settings.correctionContact.trim() ? " duo" : ""}`}>
         <div className="panel subscribe-panel">

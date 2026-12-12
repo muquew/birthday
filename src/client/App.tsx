@@ -4,8 +4,7 @@ import { RequireAdmin } from "./lib/admin.js";
 import { Layout } from "./components/layout.js";
 import { EmptyState, LoadingState } from "./components/ui.js";
 import { HomePage } from "./pages/home.js";
-import { AllPage } from "./pages/all.js";
-import { MonthsPage } from "./pages/months.js";
+import { YearPage } from "./pages/year.js";
 const AdminLoginPage = lazy(() => import("./pages/admin.js").then((m) => ({ default: m.AdminLoginPage })));
 const AdminPage = lazy(() => import("./pages/admin.js").then((m) => ({ default: m.AdminPage })));
 const AdminImportPage = lazy(() => import("./pages/admin-tools.js").then((m) => ({ default: m.AdminImportPage })));
@@ -32,8 +31,9 @@ export function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
-        <Route path="all" element={<AllPage />} />
-        <Route path="months" element={<MonthsPage />} />
+        <Route path="year" element={<YearPage />} />
+        <Route path="all" element={<Navigate to="/year" replace />} />
+        <Route path="months" element={<Navigate to="/year" replace />} />
         <Route path="admin/login" element={<AdminLoginPage />} />
         <Route
           path="admin"
