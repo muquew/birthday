@@ -13,7 +13,7 @@ const CREAM = "#f5e9c8";
 
 // 北斗七星 from real J2000 coordinates (src/shared/dipper.json),
 // facing-north projection (east right, bowl left), fitted into the leaf.
-// Connecting lines from dipper.json edges only — bowl closed, no diagonals.
+// Connecting lines from dipper.json edges only — ladle chain only, no 天枢-天权.
 // Same geometry as src/client/components/stars.tsx — never hand-place.
 const dipper = JSON.parse(fs.readFileSync(path.join(root, "src/shared/dipper.json"), "utf8"));
 const RA0 = dipper.stars.reduce((sum, s) => sum + s.raHours, 0) / dipper.stars.length;

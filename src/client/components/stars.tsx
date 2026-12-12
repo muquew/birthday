@@ -7,8 +7,7 @@ import dipperData from "../../shared/dipper.json";
  * eye sees it: east right, north up, so the bowl （斗魁：
  * 天枢天璇天玑天权） sits left as a closed quadrilateral and the
  * handle （斗杓： 玉衡开阳摇光） arcs away to the lower right.
- * Connecting lines come from dipper.json edges only: bowl
- * 天枢-天璇-天玑-天权-天枢 closed, handle 天权-玉衡-开阳-摇光,
+ * Connecting lines come from dipper.json edges only: ladle chain 天枢-天璇-天玑-天权-玉衡-开阳-摇光 only, no 天枢-天权,
  * no diagonals. Star radius follows visual magnitude
  * （天权 dimmest/smallest, 玉衡 brightest).
  */

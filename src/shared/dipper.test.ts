@@ -36,25 +36,25 @@ describe("北斗七星真实坐标投影", () => {
     expect(pts[3].mag).toBe(Math.max(...pts.map((p) => p.mag))); // 天权最暗
     expect(pts[4].mag).toBe(Math.min(...pts.map((p) => p.mag))); // 玉衡最亮
   });
-  it("connecting lines lock the standard topology: bowl closed, handle chain, no diagonals", () => {
-    // 斗魁天枢-天璇-天玑-天权-天枢闭合 + 斗杓天权-玉衡-开阳-摇光。
+  it("connecting lines are the ladle chain only, no 天枢-天权", () => {
+    // 北斗是漏勺：只按顺序连，没有天枢-天权。
     // This is the ONLY line set any renderer may draw (dipper.json edges).
     expect(dipper.edges).toEqual([
       [0, 1], // 天枢-天璇（指极边）
       [1, 2], // 天璇-天玑
       [2, 3], // 天玑-天权
-      [3, 0], // 天权-天枢（闭合边，缺了斗魁就不成斗）
       [3, 4], // 天权-玉衡（魁杓相接）
       [4, 5], // 玉衡-开阳
       [5, 6] //  开阳-摇光
     ]);
     const degree = pts.map(() => 0);
     for (const [a, b] of dipper.edges) { degree[a]++; degree[b]++; }
-    expect(degree).toEqual([2, 2, 2, 3, 2, 2, 1]); // 天权三线交汇，摇光柄尖
+    expect(degree).toEqual([1, 2, 2, 2, 2, 2, 1]); // 一条链，两端各一线
     const has = (a: number, b: number) =>
       dipper.edges.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
     expect(has(0, 2)).toBe(false); // 无天枢-天玑对角线
     expect(has(1, 3)).toBe(false); // 无天璇-天权对角线
-    expect(has(2, 4)).toBe(false); // 斗杓只从天权接出
+    expect(has(2, 4)).toBe(false);
+    expect(has(0, 3)).toBe(false); // 无天枢-天权
   });
 });
