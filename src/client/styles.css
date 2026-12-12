@@ -700,6 +700,7 @@ button.calendar-more:hover { color: var(--accent); text-decoration: underline; }
 .data-table tr.is-bad td { color: var(--bad); }
 .table-note { padding: 10px 14px; color: var(--ink-3); font-size: 13px; }
 
+.audit-clean { margin-bottom: var(--space-4); }
 .audit-list { display: flex; flex-direction: column; gap: var(--space-3); }
 .audit-card {
   background: var(--surface); border: 1px solid var(--line);

@@ -302,15 +302,22 @@ export function AdminAuditPage() {
         <ErrorState message={error} onRetry={load} />
       ) : issues === null ? (
         <LoadingState label="正在检查数据…" />
-      ) : issues.length === 0 ? (
-        <div className="state-box">
-          <span className="state-icon is-ok" aria-hidden>
-            <CheckCircle2 size={22} strokeWidth={1.6} />
-          </span>
-          <p className="state-title">数据很干净</p>
-          <p className="state-hint">没有发现需要处理的问题。</p>
-        </div>
       ) : (
+        <>
+          {issues.every((issue) => issue.severity === "info") && (
+            <div className="state-box audit-clean">
+              <span className="state-icon is-ok" aria-hidden>
+                <CheckCircle2 size={22} strokeWidth={1.6} />
+              </span>
+              <p className="state-title">数据很干净</p>
+              <p className="state-hint">
+                {issues.length === 0
+                  ? "没有发现需要处理的问题。"
+                  : "没有需要处理的问题，下面只是正常情况的参考提示。"}
+              </p>
+            </div>
+          )}
+          {issues.length > 0 && (
         <ul className="audit-list">
           {issues.map((issue, index) => {
             const meta = SEVERITY[issue.severity];
@@ -337,6 +344,8 @@ export function AdminAuditPage() {
             );
           })}
         </ul>
+          )}
+        </>
       )}
     </div>
   );

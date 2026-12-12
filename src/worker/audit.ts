@@ -2,7 +2,11 @@ import type { AuditIssue, Person } from "../shared/model.js";
 import { personIdentity } from "./store.js";
 
 /** Data-quality checks over all records (hidden included). Each issue
- * groups the affected people's names; empty checks are omitted. */
+ * groups the affected people's names; empty checks are omitted.
+ * Severity contract: bad/warn need a human decision; info is a normal
+ * situation worth knowing (same-day birthdays, hidden records) and
+ * must not block the "数据很干净" clean state in the UI. Optional-by-
+ * design fields (group) are never audited. */
 export function buildAudit(people: Person[]): AuditIssue[] {
   const issues: (AuditIssue | undefined)[] = [
     ...grouped(
@@ -77,13 +81,6 @@ export function buildAudit(people: Person[]): AuditIssue[] {
       "隐藏记录",
       "隐藏记录不会出现在公开页面，发布前可确认是否符合预期。",
       people.filter((p) => !p.visible)
-    ),
-    listed(
-      "ungrouped",
-      "info",
-      "未分组记录",
-      "分组不是必填项；如果未来人数变多，分组能让后台维护更轻松。",
-      people.filter((p) => !p.group)
     )
   ];
   return issues.filter((issue): issue is AuditIssue => Boolean(issue));
