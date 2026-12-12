@@ -98,7 +98,7 @@ test("admin login, create, edit, delete with modal keyboard", async ({ page }, i
   await expect(dialog.getByLabel("姓名")).toBeFocused();
   await dialog.getByLabel("姓名").fill(tempName);
   await dialog.getByRole("button", { name: "添加生日" }).click();
-  await expect(page.getByText(tempName)).toBeVisible();
+  await expect(page.getByText(tempName, { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: `编辑 ${tempName}` }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
@@ -112,7 +112,7 @@ test("admin login, create, edit, delete with modal keyboard", async ({ page }, i
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("button", { name: `删除 ${tempName}` }).click();
   await page.getByRole("dialog").getByRole("button", { name: "删除", exact: true }).click();
-  await expect(page.getByText(tempName)).toHaveCount(0);
+  await expect(page.getByText(tempName, { exact: true })).toHaveCount(0);
 });
 
 test("old /all and /months redirect to year almanac", async ({ page }) => {
