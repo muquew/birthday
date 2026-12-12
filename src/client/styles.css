@@ -26,20 +26,20 @@ html[data-theme="warm"] {
   --surface-3: #f3e8d2;
   --ink: #2e2620;
   --ink-2: #6f6152;
-  --ink-3: #a08d76;
+  --ink-3: #77644e;
   --line: #e6d9c0;
   --line-strong: #d8c5a0;
-  --accent: #b5502a;
+  --accent: #9c3f1e;
   --accent-ink: #fff7ec;
   --accent-soft: #f7e3d3;
-  --gold: #c08a2d;
+  --gold: #8f6414;
   --star: #c98a2b;
   --sky: linear-gradient(160deg, #2c3a5e 0%, #1d2747 55%, #141c36 100%);
   --sky-ink: #f5e9c8;
   --ok: #3d7a4a; --warn: #b07a1e; --bad: #b23a2e;
   --shadow: 0 1px 2px rgba(84, 60, 30, 0.05), 0 12px 32px -16px rgba(84, 60, 30, 0.22);
   --shadow-lift: 0 2px 4px rgba(84, 60, 30, 0.06), 0 24px 48px -20px rgba(84, 60, 30, 0.3);
-  --focus: #b5502a;
+  --focus: #9c3f1e;
   color-scheme: light;
 }
 

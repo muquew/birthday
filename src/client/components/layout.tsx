@@ -49,7 +49,7 @@ export function Layout() {
     <div className="shell">
       <header className="topbar">
         <div className="topbar-inner">
-          <Link to="/" className="brand" aria-label={`${settings.siteName} 首页`}>
+          <Link to="/" className="brand">
             <BrandMark />
             <span className="brand-text">
               <strong>{settings.siteName}</strong>

@@ -3,9 +3,14 @@ import AxeBuilder from "@axe-core/playwright";
 
 test("home loads with today and upcoming", async ({ page }) => {
   await page.goto("/xingxing/");
-  await expect(page.getByRole("heading", { name: /把生日认真放好|过生日/ }).first()).toBeVisible();
+  await expect(page.getByText("星星生日墙").first()).toBeVisible();
   await expect(page.getByText(/今日星历/)).toBeVisible();
-  await expect(page.getByText(/接下来/)).toBeVisible();
+  await expect(page.getByText(/接下来/).first()).toBeVisible();
+  const snap = await page.request.get("/xingxing/api/public/snapshot");
+  expect(snap.headers()["etag"]).toMatch(/"v\d+"/);
+  expect(snap.headers()["cache-control"]).toContain("s-maxage");
+  const reval = await page.request.get("/xingxing/api/public/snapshot", { headers: { "If-None-Match": snap.headers()["etag"] } });
+  expect(reval.status()).toBe(304);
 });
 
 test("calendar feed is valid ics", async ({ request }) => {
