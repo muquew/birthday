@@ -388,7 +388,7 @@ export function personSearchText(person: PersonView): string {
       formatShort(date),
       `${date.month}-${date.day}`,
       `${pad(date.month)}-${pad(date.day)}`,
-      lunarLabel(date),
+      lunarLabel(date).replace(/^农历\s*/, ""),
       weekdayLabel(date),
       countdownText(daysUntil),
       daysUntil === 0 ? "今日生日 今天" : ""
