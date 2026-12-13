@@ -76,8 +76,14 @@ export function BigDipper({ litCount = 0, compact = false }: { litCount?: number
       {DUST.map((d, i) => (
         <circle key={i} className="dust" cx={d.x} cy={d.y} r={d.r} style={{ animationDelay: `${d.delay}s` }} />
       ))}
-      {lines.map((d) => (
-        <path key={d} className="dipper-line" d={d} />
+      {lines.map((d, i) => (
+        <path
+          key={d}
+          className="dipper-line"
+          d={d}
+          pathLength={1}
+          style={{ animationDelay: `${0.14 + i * 0.09}s` }}
+        />
       ))}
       <circle className="alcor" cx={ALCOR.x} cy={ALCOR.y} r="2.1">
         <title>辅星（开阳伴星）</title>
@@ -87,7 +93,16 @@ export function BigDipper({ litCount = 0, compact = false }: { litCount?: number
         const r = star.r;
         const sparkle = `M${star.x} ${star.y - r * 2.7} L${star.x + r * 0.68} ${star.y - r * 0.68} L${star.x + r * 2.7} ${star.y} L${star.x + r * 0.68} ${star.y + r * 0.68} L${star.x} ${star.y + r * 2.7} L${star.x - r * 0.68} ${star.y + r * 0.68} L${star.x - r * 2.7} ${star.y} L${star.x - r * 0.68} ${star.y - r * 0.68} Z`;
         return (
-          <g key={star.name} className={`dipper-star${lit ? " is-lit" : ""}`} style={{ animationDelay: `${i * 0.35}s` }}>
+          <g
+            key={star.name}
+            className={`dipper-star${lit ? " is-lit" : ""}`}
+            style={
+              {
+                "--pop-delay": `${0.05 + i * 0.09}s`,
+                animationDelay: `${i * 0.35}s`
+              } as React.CSSProperties
+            }
+          >
             <circle className="star-halo" cx={star.x} cy={star.y} r={r * 3.6} fill={`url(#star-glow-${glowId})`} />
             <path className="star-sparkle" d={sparkle} />
             <circle className="star-core" cx={star.x} cy={star.y} r={r * 0.52} />

@@ -9,6 +9,7 @@ import {
 } from "../lib/model.js";
 import { matchesPersonQuery } from "../lib/model.js";
 import { useSite } from "../lib/store.js";
+import { CountUp } from "../lib/motion.js";
 import { PersonList } from "../components/person.js";
 import { EmptyState, ErrorState, LoadingState, Segmented } from "../components/ui.js";
 
@@ -21,6 +22,7 @@ const WEEKDAYS = ["一", "二", "三", "四", "五", "六", "日"];
 function CalendarView({ people }: { people: PersonView[] }) {
   const { today } = useSite();
   const [cursor, setCursor] = useState({ year: today.year, month: today.month });
+  const [direction, setDirection] = useState(0);
   const [expandedDay, setExpandedDay] = useState<number | null>(null);
   const byDay = useMemo(() => {
     const map = new Map<number, PersonView[]>();
@@ -37,6 +39,7 @@ function CalendarView({ people }: { people: PersonView[] }) {
     ...Array.from({ length: daysInMonth }, (_, i) => i + 1)
   ];
   const move = (delta: number) => {
+    setDirection(delta);
     setExpandedDay(null);
     setCursor(({ year, month }) => {
       const next = new Date(year, month - 1 + delta, 1);
@@ -52,7 +55,7 @@ function CalendarView({ people }: { people: PersonView[] }) {
         <h3>{cursor.year}年{cursor.month}月</h3>
         <div className="calendar-head-actions">
           {(cursor.year !== today.year || cursor.month !== today.month) && (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setExpandedDay(null); setCursor({ year: today.year, month: today.month }); }}>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setDirection(0); setExpandedDay(null); setCursor({ year: today.year, month: today.month }); }}>
               回到本月
             </button>
           )}
@@ -61,19 +64,31 @@ function CalendarView({ people }: { people: PersonView[] }) {
           </button>
         </div>
       </div>
-      <div className="calendar-grid" aria-label={`${cursor.year}年${cursor.month}月生日日历`}>
+      <div
+        key={`${cursor.year}-${cursor.month}`}
+        className={`calendar-grid${direction > 0 ? " slide-next" : direction < 0 ? " slide-prev" : ""}`}
+        aria-label={`${cursor.year}年${cursor.month}月生日日历`}
+      >
         {WEEKDAYS.map((day) => <span key={day} className="calendar-weekday">周{day}</span>)}
         {cells.map((day, index) => {
           if (day === null) return <span key={`blank-${index}`} className="calendar-cell is-blank" />;
           const dayPeople = byDay.get(day) ?? [];
           const isToday = cursor.year === today.year && cursor.month === today.month && day === today.day;
           const expanded = expandedDay === day;
+          const popIndex = [...byDay.keys()].sort((a, b) => a - b).indexOf(day);
           return (
-            <div key={day} className={`calendar-cell${isToday ? " is-today" : ""}${dayPeople.length ? " has-birthday" : ""}`}
+            <div key={day} className={`calendar-cell${isToday ? " is-today" : ""}${dayPeople.length ? " has-birthday" : ""}${expanded ? " is-expanded" : ""}`}
+              style={{ "--i": Math.min(Math.max(popIndex, 0), 12) } as React.CSSProperties}
               aria-label={`${cursor.month}月${day}日${dayPeople.length ? `，${dayPeople.map((p) => p.name).join("、")}生日` : ""}`}>
               <span className="calendar-day">{day}</span>
-              {(expanded ? dayPeople : dayPeople.slice(0, 2)).map((person) => (
-                <span key={person.id} className="calendar-name">{person.name}</span>
+              {(expanded ? dayPeople : dayPeople.slice(0, 2)).map((person, nameIndex) => (
+                <span
+                  key={person.id}
+                  className="calendar-name"
+                  style={{ "--i": nameIndex } as React.CSSProperties}
+                >
+                  {person.name}
+                </span>
               ))}
               {dayPeople.length > 2 && (
                 <button type="button" className="calendar-more" aria-expanded={expanded}
@@ -146,7 +161,7 @@ export function YearPage() {
     <div className="page-stack">
       <header className="page-head">
         <h1>年册</h1>
-        <p className="page-lede">{people.length} 位星星，从本月这一章翻起。</p>
+        <p className="page-lede"><CountUp value={people.length} delayMs={150} /> 位星星，从本月这一章翻起。</p>
       </header>
 
       <div className="filter-bar">

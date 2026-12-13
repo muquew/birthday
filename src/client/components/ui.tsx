@@ -2,6 +2,7 @@ import { Component, useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, LoaderCircle, X } from "lucide-react";
 import { Sparkle } from "./stars.js";
+import { useSlidingPill } from "../lib/motion.js";
 
 export function SectionHead({
   id,
@@ -9,7 +10,7 @@ export function SectionHead({
   action
 }: {
   id?: string;
-  title: string;
+  title: ReactNode;
   action?: ReactNode;
 }) {
   return (
@@ -199,14 +200,18 @@ export function Segmented<T extends string>({
   onChange: (value: T) => void;
   label: string;
 }) {
+  const groupRef = useRef<HTMLDivElement>(null);
+  const pill = useSlidingPill(groupRef, value);
   return (
-    <div className="segmented" role="group" aria-label={label}>
+    <div className="segmented" role="group" aria-label={label} ref={groupRef}>
+      {pill && <span className="slide-pill segmented-pill" style={pill} aria-hidden />}
       {options.map((option) => (
         <button
           key={option.value}
           type="button"
           className={option.value === value ? "is-active" : ""}
           aria-pressed={option.value === value}
+          data-pill-active={option.value === value ? "true" : undefined}
           onClick={() => onChange(option.value)}
         >
           {option.label}

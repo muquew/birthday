@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, CalendarPlus, Cake, Copy, Dices, MailQuestion } from "lucide-react";
 import { calendarHttpUrl, calendarSubscribeUrl } from "../lib/api.js";
 import {
@@ -10,9 +10,93 @@ import {
   weekdayLabel
 } from "../lib/model.js";
 import { copyText, useSite, useToast } from "../lib/store.js";
+import { CountUp, isPlainClick, transitionNavigate } from "../lib/motion.js";
 import { Avatar, PersonList } from "../components/person.js";
 import { BigDipper } from "../components/stars.js";
 import { EmptyState, ErrorState, LoadingState, SectionHead } from "../components/ui.js";
+
+/**
+ * One-shot celebration burst for today's birthday card: deterministic
+ * sparkle particles fanning out from the avatar, transform/opacity
+ * only, hidden entirely under prefers-reduced-motion (styles.css).
+ */
+// Elliptical radial burst around the avatar: wider than tall, leftward
+// travel halved so sparks stay on-card/page, sizes large enough to read
+// as gold star sparkles at arm's length (not dust).
+const SPARKS = Array.from({ length: 26 }, (_, i) => {
+  const angle = (-168 + (336 / 25) * i) * (Math.PI / 180);
+  const distance = 84 + ((i * 47) % 118);
+  const cos = Math.cos(angle);
+  return {
+    tx: Math.round(cos * distance * (cos < 0 ? 0.5 : 1)),
+    ty: Math.round(Math.sin(angle) * distance * 0.62 - 18),
+    rot: (i * 53) % 220 - 110,
+    delay: 120 + (i % 7) * 65,
+    size: 14 + ((i * 31) % 15),
+    gold: i % 4 !== 2
+  };
+});
+
+function CelebrationSparks() {
+  return (
+    <span className="celebration-sparks" aria-hidden>
+      {SPARKS.map((spark, i) => (
+        <span
+          key={i}
+          className={`celebration-spark${spark.gold ? " is-gold" : " is-accent"}`}
+          style={
+            {
+              "--tx": `${spark.tx}px`,
+              "--ty": `${spark.ty}px`,
+              "--rot": `${spark.rot}deg`,
+              "--spark-delay": `${spark.delay}ms`,
+              width: spark.size,
+              height: spark.size
+            } as React.CSSProperties
+          }
+        />
+      ))}
+    </span>
+  );
+}
+
+/**
+ * Today's birthday card. The celebration (glow, avatar pop, cake
+ * bounce, sparkle burst) fires once when the card first scrolls into
+ * view, so it is never spent below the fold.
+ */
+function TodayCard({ index, children }: { index: number; children: ReactNode }) {
+  const ref = useRef<HTMLLIElement>(null);
+  const [celebrating, setCelebrating] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setCelebrating(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setCelebrating(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.35 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <li
+      ref={ref}
+      className={`today-card${celebrating ? " is-celebrating" : ""}`}
+      style={{ "--i": index } as React.CSSProperties}
+    >
+      {celebrating && <CelebrationSparks />}
+      {children}
+    </li>
+  );
+}
 
 function GreetingCard() {
   const { settings, todayPeople } = useSite();
@@ -48,6 +132,12 @@ function GreetingCard() {
 }
 
 export function HomePage() {
+  const navigate = useNavigate();
+  const toYear = (event: React.MouseEvent) => {
+    if (!isPlainClick(event)) return;
+    event.preventDefault();
+    transitionNavigate(navigate, "/year");
+  };
   const { status, error, settings, people, today, todayPeople, reload } = useSite();
   const toast = useToast();
 
@@ -64,15 +154,15 @@ export function HomePage() {
     <div className="home">
       <section className="hero">
         <div className="hero-copy">
-          <p className="eyebrow">今日这一页</p>
-          <h1 className="hero-date">
+          <p className="eyebrow hero-rise" style={{ "--i": 0 } as React.CSSProperties}>今日这一页</p>
+          <h1 className="hero-date hero-rise" style={{ "--i": 1 } as React.CSSProperties}>
             {today.month}月{today.day}日
             <span className="hero-weekday">{weekdayLabel(today)}</span>
           </h1>
-          <p className="hero-lunar">
+          <p className="hero-lunar hero-rise" style={{ "--i": 2 } as React.CSSProperties}>
             {today.year}年 · {lunarLabel(today)}
           </p>
-          <p className="hero-lede">
+          <p className="hero-lede hero-rise" style={{ "--i": 3 } as React.CSSProperties}>
             {todayPeople.length > 0
               ? `今天是${todayPeople.map((p) => p.name).join("、")}的生日。`
               : nearest?.next
@@ -93,8 +183,8 @@ export function HomePage() {
         {todayPeople.length > 0 ? (
           <>
             <ul className="today-grid">
-              {todayPeople.map((person) => (
-                <li key={person.id} className="today-card">
+              {todayPeople.map((person, index) => (
+                <TodayCard key={person.id} index={index}>
                   <Avatar person={person} size="lg" />
                   <div className="today-main">
                     <p className="today-name">
@@ -106,8 +196,8 @@ export function HomePage() {
                       {person.group ? ` · ${person.group}` : ""}
                     </p>
                   </div>
-                  <Cake className="today-cake" size={20} aria-hidden />
-                </li>
+                  <Cake className="today-cake" size={26} aria-hidden />
+                </TodayCard>
               ))}
             </ul>
             <GreetingCard />
@@ -117,7 +207,7 @@ export function HomePage() {
             title="今天没有生日"
             hint={nearest?.next ? `${formatShort(nearest.next.date)} 是 ${nearest.name} 的生日。` : "可以先去翻翻年册。"}
             action={
-              <Link className="btn btn-ghost" to="/year">
+              <Link className="btn btn-ghost" to="/year" onClick={toYear}>
                 翻开年册 <ArrowRight size={15} />
               </Link>
             }
@@ -128,9 +218,13 @@ export function HomePage() {
       <section className="section" aria-labelledby="upcoming-title">
         <SectionHead
           id="upcoming-title"
-          title={`接下来 ${settings.upcomingDays} 天`}
+          title={
+            <>
+              接下来 <CountUp value={settings.upcomingDays} delayMs={200} /> 天
+            </>
+          }
           action={
-            <Link className="text-link" to="/year">
+            <Link className="text-link" to="/year" onClick={toYear}>
               年册 <ArrowRight size={14} />
             </Link>
           }

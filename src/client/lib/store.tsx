@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode
 } from "react";
+import { flushSync } from "react-dom";
 import { fetchSnapshot, readCachedSnapshot } from "./api.js";
 import {
   normalizeSettings,
@@ -91,8 +92,36 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   }, [themePreference]);
 
   const setTheme = useCallback((next: ThemePreference) => {
-    setThemePreference(next);
-    setThemeState(next === "system" ? systemTheme() : next);
+    const apply = () => {
+      setThemePreference(next);
+      setThemeState(next === "system" ? systemTheme() : next);
+    };
+    // Crossfade the whole viewport between themes via View Transition
+    // (uniform fade, gradients included); fall back to a brief
+    // colour-transition window where VT is unavailable.
+    const doc = document as Document & {
+      startViewTransition?: (update: () => void) => { finished: Promise<void> };
+    };
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (doc.startViewTransition && !reduced) {
+      const root = document.documentElement;
+      root.classList.add("theme-vt");
+      try {
+        const transition = doc.startViewTransition(() => flushSync(apply));
+        const done = () => root.classList.remove("theme-vt");
+        transition.finished.then(done, done);
+      } catch {
+        root.classList.remove("theme-vt");
+        apply();
+      }
+    } else {
+      if (!reduced) {
+        const root = document.documentElement;
+        root.classList.add("theme-animating");
+        window.setTimeout(() => root.classList.remove("theme-animating"), 480);
+      }
+      apply();
+    }
     try {
       if (next === "system") localStorage.removeItem(THEME_KEY);
       else localStorage.setItem(THEME_KEY, next);

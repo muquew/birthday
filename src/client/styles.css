@@ -891,3 +891,484 @@ body { background:
 }
 .brand-text strong { white-space: nowrap; }
 @media (max-width: 680px) { .theme-dot { min-width: 40px; padding: 9px 8px; } .brand-mark { width: 36px; height: 36px; } }
+
+/* ================================================================
+   Motion / effects "feel" layer
+   Choreography over decoration: page transitions, hero stagger,
+   constellation draw-in, today celebration, sliding indicators,
+   spring presses. Transform/opacity only (plus the requested
+   expand/collapse height). All of it collapses under
+   prefers-reduced-motion at the bottom of this section.
+   ================================================================ */
+
+:root {
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes page-in {
+  from { opacity: 0.45; transform: translateY(14px) scale(0.998); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes row-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes star-pop {
+  0% { opacity: 0; transform: scale(0) rotate(-40deg); }
+  60% { opacity: 1; transform: scale(1.3) rotate(6deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+@keyframes line-draw { to { stroke-dashoffset: 0; } }
+@keyframes halo-pulse {
+  0%, 100% { opacity: 0.45; transform: scale(0.82); }
+  50% { opacity: 1; transform: scale(1.18); }
+}
+@keyframes spark-burst {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0) rotate(0deg); }
+  10% { opacity: 1; }
+  42% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--tx) * 0.82), calc(-50% + var(--ty) * 0.82 - 8px))
+      scale(1.22) rotate(calc(var(--rot) * 0.7));
+  }
+  68% { opacity: 1; }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty) + 20px))
+      scale(0.55) rotate(var(--rot));
+  }
+}
+@keyframes cake-bounce {
+  0% { transform: translateY(0) rotate(0deg) scale(1); }
+  30% { transform: translateY(-16px) rotate(-12deg) scale(1.38); }
+  52% { transform: translateY(3px) rotate(6deg) scale(0.92); }
+  72% { transform: translateY(-7px) rotate(-5deg) scale(1.14); }
+  88% { transform: translateY(1px) rotate(2deg) scale(0.98); }
+  100% { transform: none; }
+}
+@keyframes avatar-pop {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+@keyframes glow-pulse {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+@keyframes cell-pop {
+  0% { opacity: 0; transform: scale(0.86) translateY(6px); }
+  65% { opacity: 1; transform: scale(1.045) translateY(-1px); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes name-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ring-pulse {
+  0%, 100% { opacity: 0.95; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.965); }
+}
+@keyframes grid-from-right {
+  from { opacity: 0; transform: translateX(26px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes grid-from-left {
+  from { opacity: 0; transform: translateX(-26px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes vt-page-out {
+  to { opacity: 0; transform: translateY(-12px) scale(0.996); }
+}
+@keyframes vt-page-in {
+  from { opacity: 0; transform: translateY(20px) scale(0.996); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- page transitions (View Transitions + CSS fallback) ---------- */
+
+/* Keyed remount in Layout replays this when VT is unavailable. */
+.page { animation: none; view-transition-name: page; }
+.page-enter { animation: page-in 420ms var(--ease-soft) backwards; }
+/* While a View Transition runs it owns the page motion; the fallback
+   entrance would double up inside the snapshot. */
+html.vt-running .page-enter { animation: none; }
+/* Entrance choreography (hero stagger, dipper draw-in, celebration)
+   would otherwise run hidden under the VT snapshot and be half-spent
+   at reveal. Pause it while the transition owns the screen; removing
+   .vt-running on transition.finished starts it promptly at reveal. */
+html.vt-running .hero-copy,
+html.vt-running .hero-sky,
+html.vt-running .hero-rise,
+html.vt-running .hero-sky-caption,
+html.vt-running .dipper-line,
+html.vt-running .dipper-star .star-sparkle,
+html.vt-running .dipper-star .star-core,
+html.vt-running .dipper-star .star-name,
+html.vt-running .alcor,
+html.vt-running .home > .section,
+html.vt-running .today-card,
+html.vt-running .today-card.is-celebrating .avatar,
+html.vt-running .today-card.is-celebrating .today-cake,
+html.vt-running .celebration-spark,
+html.vt-running .greeting-card { animation-play-state: paused; }
+
+.topbar { view-transition-name: topbar; }
+.tabbar { view-transition-name: tabbar; }
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-old(topbar),
+::view-transition-new(topbar),
+::view-transition-old(tabbar),
+::view-transition-new(tabbar) { animation: none; }
+::view-transition-old(page) { animation: vt-page-out 200ms var(--ease-soft) both; }
+::view-transition-new(page) { animation: vt-page-in 360ms var(--ease-soft) both; }
+
+/* ---------- sliding indicators (destination highlight) ---------- */
+
+.slide-pill {
+  position: absolute; left: 0; top: 0; z-index: 0;
+  pointer-events: none;
+  transition:
+    transform 460ms var(--ease-spring),
+    width 460ms var(--ease-spring),
+    height 300ms var(--ease-soft),
+    background-color var(--dur);
+}
+.topnav, .theme-switcher, .segmented, .admin-nav { position: relative; }
+.topnav a, .theme-dot, .segmented button, .admin-nav a, .tabbar a {
+  position: relative; z-index: 1;
+}
+.nav-pill { background: var(--accent-soft); border-radius: 999px; }
+.topnav a.is-active { background: transparent; }
+.tab-pill { background: var(--accent-soft); border-radius: 18px; }
+.tabbar a.is-active { background: transparent; }
+.theme-pill { background: var(--surface); border-radius: 999px; box-shadow: var(--shadow); }
+.theme-dot.is-active { background: transparent; box-shadow: none; }
+.segmented-pill { background: var(--surface); border-radius: 999px; box-shadow: var(--shadow); }
+.segmented button.is-active { background: transparent; box-shadow: none; }
+.admin-pill {
+  background: transparent;
+  border-bottom: 2px solid var(--accent);
+  border-radius: 0;
+}
+.admin-nav a.is-active { border-bottom-color: transparent; }
+.nav-link-inner { display: inline-flex; align-items: center; }
+.tabbar .nav-link-inner {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.tabbar a svg { transition: transform 320ms var(--ease-spring); }
+.tabbar a.is-active svg { transform: translateY(-2px) scale(1.12); }
+.tabbar a:active svg { transform: scale(0.88); }
+
+/* ---------- hero choreography ---------- */
+
+.hero-copy { animation: rise 640ms var(--ease-soft) backwards; }
+.hero-sky { animation: rise 640ms var(--ease-soft) 30ms backwards; }
+.hero-rise {
+  animation: rise 560ms var(--ease-soft) backwards;
+  animation-delay: calc(30ms + var(--i, 0) * 55ms);
+}
+.hero-weekday { display: inline-block; }
+.hero-sky-caption { animation: fade-in 600ms var(--ease-soft) 700ms backwards; }
+
+/* Constellation: stars pop along the ladle, lines draw after them. */
+.dipper-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: line-draw 520ms var(--ease-soft) forwards;
+}
+.dipper-star .star-sparkle,
+.dipper-star .star-core {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: star-pop 560ms var(--ease-spring) backwards;
+  animation-delay: var(--pop-delay, 0s);
+}
+.dipper-star .star-name {
+  animation: fade-in 600ms var(--ease-soft) backwards;
+  animation-delay: calc(var(--pop-delay, 0s) + 140ms);
+}
+.alcor { animation: fade-in 600ms var(--ease-soft) 850ms backwards; }
+.dust { animation: twinkle 4.5s ease-in-out infinite, fade-in 900ms var(--ease-soft) backwards; }
+
+/* Lit stars (today's birthdays) breathe a gold halo. */
+.dipper-star.is-lit .star-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: halo-pulse 2.7s ease-in-out infinite;
+}
+
+/* ---------- today celebration ---------- */
+
+.home > .section { animation: rise 500ms var(--ease-soft) backwards; }
+.home > .section:nth-child(2) { animation-delay: 100ms; }
+.home > .section:nth-child(3) { animation-delay: 170ms; }
+.home > .section:nth-child(4) { animation-delay: 240ms; }
+
+.today-card {
+  /* Sparks fly past the card edge; glow ::before clips itself via radius. */
+  overflow: visible;
+  animation: row-in 560ms var(--ease-soft) backwards;
+  animation-delay: calc(160ms + var(--i, 0) * 80ms);
+  transition: transform 320ms var(--ease-spring), box-shadow 320ms var(--ease-soft);
+}
+.today-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lift); }
+.today-card.is-celebrating {
+  border-color: color-mix(in srgb, var(--star) 85%, var(--line-strong));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--star) 45%, transparent),
+    0 18px 44px -12px color-mix(in srgb, var(--star) 55%, transparent),
+    var(--shadow);
+}
+.today-card.is-celebrating::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(420px 190px at 12% 50%, color-mix(in srgb, var(--star) 52%, transparent), transparent 70%);
+  animation: glow-pulse 3.4s ease-in-out infinite;
+}
+.today-card .avatar, .today-main, .today-cake { position: relative; z-index: 1; }
+.today-card.is-celebrating .avatar {
+  animation: avatar-pop 620ms var(--ease-spring) 60ms backwards;
+}
+.today-card.is-celebrating .today-cake { animation: cake-bounce 1050ms var(--ease-spring) 220ms backwards; }
+.today-card:hover .today-cake { animation: cake-bounce 760ms var(--ease-spring); }
+
+.celebration-sparks {
+  position: absolute; left: 47px; top: 50%;
+  width: 0; height: 0; z-index: 2; pointer-events: none;
+}
+.celebration-spark {
+  position: absolute; left: 0; top: 0; opacity: 0;
+  clip-path: polygon(50% 0%, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0% 50%, 37% 37%);
+  animation: spark-burst 2050ms cubic-bezier(0.17, 0.84, 0.44, 1) both;
+  animation-delay: var(--spark-delay, 420ms);
+}
+/* Bright core -> deep gold edge so each spark reads on light surfaces. */
+.celebration-spark.is-gold {
+  background: radial-gradient(circle, #fff6d8 0%, #f0c96a 38%, #c98a2b 74%, #a8741f 100%);
+}
+.celebration-spark.is-accent {
+  background: radial-gradient(circle, #ffffff 0%, var(--accent) 55%, var(--accent) 100%);
+}
+
+.greeting-card { animation: rise 540ms var(--ease-soft) 320ms backwards; }
+
+/* ---------- people rows: stagger, hover lift, expand ---------- */
+
+.person-row {
+  flex-wrap: wrap;
+  animation: row-in 520ms var(--ease-soft) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
+  transition: background var(--dur), transform 280ms var(--ease-spring), box-shadow 280ms var(--ease-soft);
+}
+.person-row:hover {
+  background: var(--surface-2);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px -16px rgba(0, 0, 0, 0.35);
+  position: relative; z-index: 1;
+}
+.person-row.is-today:hover { background: color-mix(in srgb, var(--accent-soft) 78%, var(--surface)); }
+.person-row .avatar { transition: transform 320ms var(--ease-spring); }
+.person-row:hover .avatar { transform: scale(1.09) rotate(-4deg); }
+.person-day { transition: transform 320ms var(--ease-spring), color var(--dur); }
+.person-row:hover .person-day { transform: scale(1.08); }
+.countdown { font-variant-numeric: tabular-nums; }
+
+.person-expand {
+  flex: none; display: grid; place-items: center;
+  width: 34px; height: 34px; border-radius: 50%;
+  color: var(--ink-3);
+  transition: background var(--dur), color var(--dur), transform 200ms var(--ease-spring);
+}
+.person-expand:hover { background: var(--surface-3); color: var(--accent); }
+.person-expand:active { transform: scale(0.88); }
+.person-expand svg { transition: transform 380ms var(--ease-spring); }
+.person-row.is-expanded .person-expand { color: var(--accent); background: var(--accent-soft); }
+.person-row.is-expanded .person-expand svg { transform: rotate(180deg); }
+
+.person-detail {
+  width: 100%;
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 460ms var(--ease-soft),
+    opacity 300ms var(--ease-soft);
+}
+.person-row.is-expanded .person-detail { grid-template-rows: 1fr; opacity: 1; }
+.person-detail-inner {
+  overflow: hidden; min-height: 0;
+  transform: translateY(-6px);
+  transition: transform 460ms var(--ease-soft);
+}
+.person-row.is-expanded .person-detail-inner { transform: none; }
+.person-detail-grid {
+  display: flex; flex-wrap: wrap; gap: 10px 34px;
+  margin: 12px 4px 4px; padding-top: 12px;
+  border-top: 1px dashed var(--line-strong);
+}
+.person-detail-grid dt {
+  font-size: 11.5px; font-weight: 700; letter-spacing: 0.12em;
+  color: var(--ink-3); text-transform: uppercase;
+}
+.person-detail-grid dd { margin: 1px 0 0; font-size: 14.5px; font-weight: 600; }
+
+/* ---------- year: calendar pop, month slide, search stagger ---------- */
+
+.page-stack > * { animation: rise 560ms var(--ease-soft) backwards; }
+.page-stack > *:nth-child(2) { animation-delay: 60ms; }
+.page-stack > *:nth-child(3) { animation-delay: 110ms; }
+.page-stack > *:nth-child(4) { animation-delay: 160ms; }
+
+.calendar-grid.slide-next { animation: grid-from-right 380ms var(--ease-soft) backwards; }
+.calendar-grid.slide-prev { animation: grid-from-left 380ms var(--ease-soft) backwards; }
+.calendar-cell.has-birthday {
+  animation: cell-pop 540ms var(--ease-spring) backwards;
+  animation-delay: calc(30ms + var(--i, 0) * 50ms);
+  transition: transform 260ms var(--ease-spring), box-shadow 260ms var(--ease-soft);
+}
+.calendar-cell.has-birthday:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: var(--shadow);
+  position: relative; z-index: 1;
+}
+.calendar-cell.is-today { position: relative; }
+.calendar-cell.is-today::after {
+  content: ""; position: absolute; inset: 0;
+  border-radius: inherit; border: 2px solid var(--accent);
+  pointer-events: none;
+  animation: ring-pulse 2.5s ease-in-out infinite;
+}
+.calendar-cell.is-expanded .calendar-name {
+  animation: name-in 360ms var(--ease-soft) backwards;
+  animation-delay: calc(var(--i, 0) * 50ms);
+}
+.calendar-more { transition: color var(--dur), transform 200ms var(--ease-spring); }
+.calendar-more:active { transform: scale(0.92); }
+
+.month-nav a {
+  transition:
+    border-color var(--dur), color var(--dur), background var(--dur),
+    transform 260ms var(--ease-spring), box-shadow 260ms var(--ease-soft);
+}
+.month-nav a:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.month-nav a:active { transform: scale(0.94); }
+.month-nav a.is-current { box-shadow: 0 8px 18px -10px var(--accent); }
+.month-section { animation: rise 560ms var(--ease-soft) backwards; }
+.filter-summary { animation: fade-in 320ms var(--ease-soft) backwards; }
+
+/* ---------- modal / toast spring, tactile controls ---------- */
+
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(28px) scale(0.95); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+.modal-panel { animation: modal-in 460ms var(--ease-spring) both; }
+.modal-backdrop { animation: fade-in 240ms var(--ease-soft) both; }
+.toast { animation: toast-in 520ms var(--ease-spring) both; }
+.batch-bar { animation: toast-in 480ms var(--ease-spring) both; }
+
+.btn { transition: transform 200ms var(--ease-spring), background var(--dur), border-color var(--dur), box-shadow 260ms var(--ease-soft), color var(--dur); }
+.btn:hover:not(:disabled) { transform: translateY(-2px); }
+.btn-ghost:hover:not(:disabled) { box-shadow: var(--shadow); }
+.btn:active:not(:disabled) { transform: translateY(0) scale(0.94); }
+.btn svg { transition: transform 260ms var(--ease-spring); }
+.btn:hover:not(:disabled) svg { transform: scale(1.12); }
+.icon-btn { transition: background var(--dur), color var(--dur), border-color var(--dur), transform 220ms var(--ease-spring); }
+.icon-btn:hover { transform: scale(1.07); }
+.icon-btn:active { transform: scale(0.88); }
+.text-link svg { transition: transform 260ms var(--ease-spring); }
+.text-link:hover svg { transform: translateX(3px); }
+.toggle { transition: background var(--dur), transform 200ms var(--ease-spring); }
+.toggle:active { transform: scale(0.94); }
+.toggle-thumb { transition: transform 380ms var(--ease-spring); }
+.segmented button:active, .theme-dot:active, .admin-nav a:active { transform: scale(0.94); }
+
+.brand-mark { transition: transform 380ms var(--ease-spring); }
+.brand:hover .brand-mark { transform: rotate(-6deg) scale(1.06); }
+.brand:active .brand-mark { transform: scale(0.92); }
+
+.panel { transition: transform 320ms var(--ease-spring), box-shadow 320ms var(--ease-soft); }
+.duo .panel:hover { transform: translateY(-3px); box-shadow: var(--shadow-lift); }
+.panel-icon { transition: transform 360ms var(--ease-spring); }
+.panel:hover .panel-icon { transform: rotate(-6deg) scale(1.1); }
+.state-box { animation: rise 520ms var(--ease-soft) backwards; }
+
+/* ---------- theme switch: dot spin + colour crossfade ---------- */
+
+.theme-dot span { transition: transform 420ms var(--ease-spring); }
+.theme-dot:hover span { transform: scale(1.14); }
+.theme-dot.is-active span { transform: scale(1.16) rotate(140deg); }
+html.theme-animating body,
+html.theme-animating .topbar,
+html.theme-animating .page *,
+html.theme-animating .footer,
+html.theme-animating .tabbar {
+  transition:
+    background-color 380ms ease,
+    border-color 380ms ease, color 380ms ease,
+    fill 380ms ease, stroke 380ms ease, box-shadow 380ms ease !important;
+}
+
+/* ---------- admin lists stagger ---------- */
+
+.admin-row, .log-row, .audit-card {
+  animation: row-in 480ms var(--ease-soft) backwards;
+}
+.admin-list .admin-row:nth-child(2), .log-list .log-row:nth-child(2) { animation-delay: 45ms; }
+.admin-list .admin-row:nth-child(3), .log-list .log-row:nth-child(3) { animation-delay: 90ms; }
+.admin-list .admin-row:nth-child(4), .log-list .log-row:nth-child(4) { animation-delay: 135ms; }
+.admin-list .admin-row:nth-child(5), .log-list .log-row:nth-child(5) { animation-delay: 180ms; }
+.admin-list .admin-row:nth-child(6), .log-list .log-row:nth-child(6) { animation-delay: 225ms; }
+.admin-list .admin-row:nth-child(7), .log-list .log-row:nth-child(7) { animation-delay: 270ms; }
+.admin-list .admin-row:nth-child(8), .log-list .log-row:nth-child(8) { animation-delay: 315ms; }
+.admin-list .admin-row:nth-child(n+9), .log-list .log-row:nth-child(n+9) { animation-delay: 360ms; }
+.admin-row { transition: background var(--dur); }
+.admin-row:hover { background: var(--surface-2); }
+.row-check input { transition: transform 220ms var(--ease-spring); }
+.row-check input:active { transform: scale(0.82); }
+
+/* ---------- reduced motion: everything settles instantly ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-delay: 0ms !important;
+    transition-delay: 0ms !important;
+  }
+  .celebration-sparks { display: none; }
+  .dipper-line { stroke-dashoffset: 0; }
+  ::view-transition-old(page),
+  ::view-transition-new(page) { animation: none; }
+  .person-detail, .person-detail-inner { transition: none; }
+}
+
+/* Theme switch crossfade: fade-only View Transition (no page slide). */
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-fade-in { from { opacity: 0; } }
+html.theme-vt::view-transition-old(root),
+html.theme-vt::view-transition-old(page),
+html.theme-vt::view-transition-old(topbar),
+html.theme-vt::view-transition-old(tabbar) {
+  animation: vt-fade-out 380ms ease both;
+}
+html.theme-vt::view-transition-new(root),
+html.theme-vt::view-transition-new(page),
+html.theme-vt::view-transition-new(topbar),
+html.theme-vt::view-transition-new(tabbar) {
+  animation: vt-fade-in 380ms ease both;
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px;
+  margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+@media (max-width: 680px) {
+  .person-expand { width: 28px; height: 28px; }
+  .person-row { gap: 10px; }
+}
