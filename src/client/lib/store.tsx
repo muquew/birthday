@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode
 } from "react";
+import { flushSync } from "react-dom";
 import { fetchSnapshot, readCachedSnapshot } from "./api.js";
 import {
   normalizeSettings,
@@ -53,7 +54,7 @@ interface SiteState {
   todayPeople: PersonView[];
   theme: ThemeName;
   themePreference: ThemePreference;
-  setTheme: (theme: ThemePreference) => void;
+  setTheme: (theme: ThemePreference, origin?: { x: number; y: number }) => void;
   reload: () => void;
 }
 
@@ -90,9 +91,51 @@ export function SiteProvider({ children }: { children: ReactNode }) {
     return () => media.removeEventListener("change", onChange);
   }, [themePreference]);
 
-  const setTheme = useCallback((next: ThemePreference) => {
-    setThemePreference(next);
-    setThemeState(next === "system" ? systemTheme() : next);
+  const setTheme = useCallback((next: ThemePreference, origin?: { x: number; y: number }) => {
+    const apply = () => {
+      setThemePreference(next);
+      setThemeState(next === "system" ? systemTheme() : next);
+    };
+    // Circular reveal from the switcher button via View Transition:
+    // the new theme grows as a circle from where the user tapped, so
+    // the change visibly originates from its control. Named transition
+    // elements (page/topbar/tabbar) are suppressed during the reveal
+    // (html.theme-vt-circle in styles.css) so the root clip-path
+    // covers the whole viewport. Falls back to a brief colour-
+    // transition window where VT is unavailable; instant under
+    // reduced motion.
+    const doc = document as Document & {
+      startViewTransition?: (update: () => void) => { finished: Promise<void> };
+    };
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (doc.startViewTransition && !reduced) {
+      const root = document.documentElement;
+      const x = origin?.x ?? window.innerWidth / 2;
+      const y = origin?.y ?? window.innerHeight / 2;
+      const radius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y)
+      );
+      root.style.setProperty("--theme-x", `${x}px`);
+      root.style.setProperty("--theme-y", `${y}px`);
+      root.style.setProperty("--theme-r", `${radius}px`);
+      root.classList.add("theme-vt-circle");
+      try {
+        const transition = doc.startViewTransition(() => flushSync(apply));
+        const done = () => root.classList.remove("theme-vt-circle");
+        transition.finished.then(done, done);
+      } catch {
+        root.classList.remove("theme-vt-circle");
+        apply();
+      }
+    } else {
+      if (!reduced) {
+        const root = document.documentElement;
+        root.classList.add("theme-animating");
+        window.setTimeout(() => root.classList.remove("theme-animating"), 480);
+      }
+      apply();
+    }
     try {
       if (next === "system") localStorage.removeItem(THEME_KEY);
       else localStorage.setItem(THEME_KEY, next);
@@ -182,19 +225,30 @@ const ToastContext = createContext<(message: string) => void>(() => undefined);
 export const useToast = () => useContext(ToastContext);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [toast, setToast] = useState<{ id: number; message: string } | null>(null);
-  const timer = useRef<number | undefined>(undefined);
+  const [toast, setToast] = useState<{ id: number; message: string; leaving: boolean } | null>(null);
+  const timers = useRef<number[]>([]);
   const show = useCallback((message: string) => {
-    window.clearTimeout(timer.current);
-    setToast({ id: Date.now(), message });
-    timer.current = window.setTimeout(() => setToast(null), 3200);
+    timers.current.forEach((t) => window.clearTimeout(t));
+    const id = Date.now();
+    setToast({ id, message, leaving: false });
+    // Exit animation before unmount: sink/fade out, then remove. A new
+    // toast replaces the old one immediately (entrance replays by key).
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    timers.current = [
+      window.setTimeout(() => {
+        setToast((current) => (current?.id === id ? { ...current, leaving: true } : current));
+      }, reduced ? 3200 : 2850),
+      window.setTimeout(() => {
+        setToast((current) => (current?.id === id ? null : current));
+      }, reduced ? 3200 : 3200)
+    ];
   }, []);
   return (
     <ToastContext.Provider value={show}>
       {children}
       <div className="toast-region" aria-live="polite">
         {toast && (
-          <div key={toast.id} className="toast" role="status">
+          <div key={toast.id} className={`toast${toast.leaving ? " is-leaving" : ""}`} role="status">
             {toast.message}
           </div>
         )}

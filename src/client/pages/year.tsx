@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import {
@@ -9,6 +9,7 @@ import {
 } from "../lib/model.js";
 import { matchesPersonQuery } from "../lib/model.js";
 import { useSite } from "../lib/store.js";
+import { CountUp, useReveal } from "../lib/motion.js";
 import { PersonList } from "../components/person.js";
 import { EmptyState, ErrorState, LoadingState, Segmented } from "../components/ui.js";
 
@@ -21,6 +22,7 @@ const WEEKDAYS = ["一", "二", "三", "四", "五", "六", "日"];
 function CalendarView({ people }: { people: PersonView[] }) {
   const { today } = useSite();
   const [cursor, setCursor] = useState({ year: today.year, month: today.month });
+  const [direction, setDirection] = useState(0);
   const [expandedDay, setExpandedDay] = useState<number | null>(null);
   const byDay = useMemo(() => {
     const map = new Map<number, PersonView[]>();
@@ -37,6 +39,7 @@ function CalendarView({ people }: { people: PersonView[] }) {
     ...Array.from({ length: daysInMonth }, (_, i) => i + 1)
   ];
   const move = (delta: number) => {
+    setDirection(delta);
     setExpandedDay(null);
     setCursor(({ year, month }) => {
       const next = new Date(year, month - 1 + delta, 1);
@@ -49,10 +52,17 @@ function CalendarView({ people }: { people: PersonView[] }) {
         <button type="button" className="icon-btn" onClick={() => move(-1)} aria-label="上个月">
           <ChevronLeft size={18} />
         </button>
-        <h3>{cursor.year}年{cursor.month}月</h3>
+        <h3>
+          <span
+            key={`${cursor.year}-${cursor.month}`}
+            className={`month-roll${direction > 0 ? " roll-next" : direction < 0 ? " roll-prev" : ""}`}
+          >
+            {cursor.year}年{cursor.month}月
+          </span>
+        </h3>
         <div className="calendar-head-actions">
           {(cursor.year !== today.year || cursor.month !== today.month) && (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setExpandedDay(null); setCursor({ year: today.year, month: today.month }); }}>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setDirection(0); setExpandedDay(null); setCursor({ year: today.year, month: today.month }); }}>
               回到本月
             </button>
           )}
@@ -61,20 +71,45 @@ function CalendarView({ people }: { people: PersonView[] }) {
           </button>
         </div>
       </div>
-      <div className="calendar-grid" aria-label={`${cursor.year}年${cursor.month}月生日日历`}>
+      <div
+        key={`${cursor.year}-${cursor.month}`}
+        className={`calendar-grid${direction > 0 ? " slide-next" : direction < 0 ? " slide-prev" : ""}`}
+        aria-label={`${cursor.year}年${cursor.month}月生日日历`}
+      >
         {WEEKDAYS.map((day) => <span key={day} className="calendar-weekday">周{day}</span>)}
         {cells.map((day, index) => {
-          if (day === null) return <span key={`blank-${index}`} className="calendar-cell is-blank" />;
+          // Wave order across the grid: delay grows with row + column,
+          // so the month ripples in from the corner you travelled from.
+          const wave = Math.floor((index + 7) / 7) + ((index + 7) % 7);
+          if (day === null)
+            return (
+              <span
+                key={`blank-${index}`}
+                className="calendar-cell is-blank"
+                style={{ "--wave": wave } as React.CSSProperties}
+              />
+            );
           const dayPeople = byDay.get(day) ?? [];
           const isToday = cursor.year === today.year && cursor.month === today.month && day === today.day;
           const expanded = expandedDay === day;
+          const popIndex = [...byDay.keys()].sort((a, b) => a - b).indexOf(day);
           return (
-            <div key={day} className={`calendar-cell${isToday ? " is-today" : ""}${dayPeople.length ? " has-birthday" : ""}`}
+            <div key={day} className={`calendar-cell${isToday ? " is-today" : ""}${dayPeople.length ? " has-birthday" : ""}${expanded ? " is-expanded" : ""}`}
+              style={{ "--i": Math.min(Math.max(popIndex, 0), 12), "--wave": wave } as React.CSSProperties}
               aria-label={`${cursor.month}月${day}日${dayPeople.length ? `，${dayPeople.map((p) => p.name).join("、")}生日` : ""}`}>
               <span className="calendar-day">{day}</span>
-              {(expanded ? dayPeople : dayPeople.slice(0, 2)).map((person) => (
-                <span key={person.id} className="calendar-name">{person.name}</span>
-              ))}
+              <span className="calendar-names">
+                {dayPeople.map((person, nameIndex) => (
+                  <span
+                    key={person.id}
+                    className="calendar-name"
+                    style={{ "--i": nameIndex } as React.CSSProperties}
+                    aria-hidden={!expanded && nameIndex >= 2 ? true : undefined}
+                  >
+                    {person.name}
+                  </span>
+                ))}
+              </span>
               {dayPeople.length > 2 && (
                 <button type="button" className="calendar-more" aria-expanded={expanded}
                   aria-label={`${cursor.month}月${day}日${expanded ? "收起" : `展开全部 ${dayPeople.length} 位`}`}
@@ -91,6 +126,36 @@ function CalendarView({ people }: { people: PersonView[] }) {
         {cursor.year === today.year && cursor.month === today.month ? ` · 今天${weekdayLabel(today)}` : ""}
       </p>
     </div>
+  );
+}
+
+function MonthSection({
+  month,
+  list,
+  isCurrent
+}: {
+  month: number;
+  list: PersonView[];
+  isCurrent: boolean;
+}) {
+  const revealRef = useReveal<HTMLElement>();
+  return (
+    <section
+      ref={revealRef}
+      id={`month-${month}`}
+      className="month-section"
+      aria-labelledby={`month-${month}-title`}
+    >
+      <div className="month-section-head">
+        <h2 id={`month-${month}-title`}>
+          <span className="chapter-no">第{["一","二","三","四","五","六","七","八","九","十","十一","十二"][month - 1]}章</span>
+          {MONTH_NAMES[month - 1]}
+          {isCurrent && <span className="current-tag">本月</span>}
+        </h2>
+        <span>{list.length > 0 ? `${list.length} 位生日` : ""}</span>
+      </div>
+      {list.length > 0 ? <PersonList people={list} /> : <p className="month-empty-line">这个月没有生日。</p>}
+    </section>
   );
 }
 
@@ -138,15 +203,16 @@ export function YearPage() {
     });
   }, [status, location.hash]);
 
+  const wasLoading = useRef(status === "loading");
   if (status === "loading") return <LoadingState />;
   if (status === "error") return <ErrorState message={error ?? "加载失败"} onRetry={reload} />;
   const hasFilter = Boolean(query || type !== "all" || group);
 
   return (
-    <div className="page-stack">
+    <div className={`page-stack${wasLoading.current ? " content-crossfade" : ""}`}>
       <header className="page-head">
         <h1>年册</h1>
-        <p className="page-lede">{people.length} 位星星，从本月这一章翻起。</p>
+        <p className="page-lede"><CountUp value={people.length} delayMs={150} /> 位星星，从本月这一章翻起。</p>
       </header>
 
       <div className="filter-bar">
@@ -173,7 +239,7 @@ export function YearPage() {
 
       {hasFilter && (
         <p className="filter-summary" aria-live="polite">
-          找到 {filtered.length} 位
+          找到 <CountUp value={filtered.length} durationMs={450} /> 位
           <button type="button" className="text-link" onClick={() => { setQuery(""); setType("all"); setGroup(""); }}>
             清除筛选
           </button>
@@ -184,9 +250,11 @@ export function YearPage() {
         <EmptyState title={people.length === 0 ? "星星墙还空着" : "没有符合条件的生日"}
           hint={people.length === 0 ? "管理员添加后，年册会热闹起来。" : "换个关键词或放宽筛选试试。"} />
       ) : view === "calendar" ? (
-        <CalendarView people={filtered} />
+        <div key="calendar" className="view-swap">
+          <CalendarView people={filtered} />
+        </div>
       ) : (
-        <>
+        <div key="chapters" className="view-swap chapters">
           <nav className="month-nav" aria-label="月份快速导航">
             {order.map((month) => {
               const count = byMonth.get(month)?.length ?? 0;
@@ -211,20 +279,15 @@ export function YearPage() {
             const list = byMonth.get(month) ?? [];
             if (hasFilter && list.length === 0) return null;
             return (
-              <section key={month} id={`month-${month}`} className="month-section" aria-labelledby={`month-${month}-title`}>
-                <div className="month-section-head">
-                  <h2 id={`month-${month}-title`}>
-                    <span className="chapter-no">第{["一","二","三","四","五","六","七","八","九","十","十一","十二"][month - 1]}章</span>
-                    {MONTH_NAMES[month - 1]}
-                    {month === today.month && <span className="current-tag">本月</span>}
-                  </h2>
-                  <span>{list.length > 0 ? `${list.length} 位生日` : ""}</span>
-                </div>
-                {list.length > 0 ? <PersonList people={list} /> : <p className="month-empty-line">这个月没有生日。</p>}
-              </section>
+              <MonthSection
+                key={month}
+                month={month}
+                list={list}
+                isCurrent={month === today.month}
+              />
             );
           })}
-        </>
+        </div>
       )}
     </div>
   );
