@@ -1,9 +1,6 @@
 name = "xingxing-birthday"
 main = "src/worker/index.ts"
 compatibility_date = "2026-12-01"
-# PR previews: `wrangler versions upload --preview-alias pr-<n>` gets a
-# workers.dev preview URL without touching the production deployment.
-preview_urls = true
 
 # birthday.muquew.com serves this Worker; the site itself lives under
 # /xingxing so sibling sites can share the hostname later.
