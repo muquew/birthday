@@ -33,31 +33,153 @@ type ViewTransitionDocument = Document & {
 };
 
 /**
+ * Reading order of the main destinations, so page transitions can be
+ * direction-aware: moving forward （今日 → 年册 → 管理， and through the
+ * admin sub-pages in nav order) slides the new page in from the right;
+ * moving back slides it in from the left. The direction is published
+ * as classes on <html> for both the View Transition keyframes and the
+ * CSS .page-enter fallback.
+ */
+function routeOrder(path: string): number {
+  const clean = path.replace(/^\/xingxing(?=\/|$)/, "") || "/";
+  if (clean === "/") return 0;
+  if (clean === "/year") return 1;
+  if (clean === "/admin" || clean === "/admin/login") return 2;
+  if (clean === "/admin/import") return 2.1;
+  if (clean === "/admin/audit") return 2.2;
+  if (clean === "/admin/logs") return 2.3;
+  if (clean === "/admin/settings") return 2.4;
+  if (clean.startsWith("/admin")) return 2;
+  return 1;
+}
+
+export function navDirection(from: string, to: string): "forward" | "back" {
+  return routeOrder(to) >= routeOrder(from) ? "forward" : "back";
+}
+
+/**
  * Navigate inside a View Transition when the browser supports it so the
- * outgoing page slides/fades out while the incoming page settles in
- * (see ::view-transition rules in styles.css). Falls back to a plain
- * navigation — the keyed .page-enter animation in Layout is the CSS
- * fallback choreography. Modified clicks (new tab etc.) are left to
- * the browser by the caller checking `isPlainClick` first.
+ * outgoing page slides out while the incoming page settles in from the
+ * direction of travel (see ::view-transition rules in styles.css).
+ * Falls back to a plain navigation — the keyed .page-enter animation in
+ * Layout is the CSS fallback choreography and reads the same direction
+ * classes. Modified clicks (new tab etc.) are left to the browser by
+ * the caller checking `isPlainClick` first.
  */
 export function transitionNavigate(navigate: NavigateFunction, to: string): void {
+  const root = document.documentElement;
+  const direction = navDirection(window.location.pathname, to);
+  root.classList.remove("nav-forward", "nav-back");
+  root.classList.add(`nav-${direction}`);
   const doc = document as ViewTransitionDocument;
   if (!doc.startViewTransition || prefersReducedMotion()) {
     navigate(to);
     return;
   }
-  const root = document.documentElement;
-  root.classList.add("vt-running");
+  root.classList.add("vt-running", `vt-dir-${direction}`);
   try {
     const transition = doc.startViewTransition(() => {
       flushSync(() => navigate(to));
     });
-    const done = () => root.classList.remove("vt-running");
+    const done = () => root.classList.remove("vt-running", "vt-dir-forward", "vt-dir-back");
     transition.finished.then(done, done);
   } catch {
-    root.classList.remove("vt-running");
+    root.classList.remove("vt-running", "vt-dir-forward", "vt-dir-back");
     navigate(to);
   }
+}
+
+/**
+ * Scroll-triggered reveal: elements already in (or near) the viewport
+ * reveal immediately; elements below the fold wait, hidden, until they
+ * approach the viewport, then rise in once. Nothing can get stuck
+ * hidden: without IntersectionObserver or under reduced motion the
+ * element is never hidden at all. `--i` on the element staggers it.
+ */
+export function useReveal<T extends HTMLElement>() {
+  // Callback ref + state so the effect also runs when the element
+  // mounts late (e.g. after the loading skeleton swaps to content).
+  const [el, setEl] = useState<T | null>(null);
+  useEffect(() => {
+    if (!el || prefersReducedMotion() || typeof IntersectionObserver === "undefined") return;
+    el.classList.add("reveal");
+    const rect = el.getBoundingClientRect();
+    if (rect.top < window.innerHeight * 0.96) {
+      el.classList.add("is-revealed");
+      return;
+    }
+    el.classList.add("is-reveal-pending");
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          el.classList.remove("is-reveal-pending");
+          el.classList.add("is-revealed");
+          observer.disconnect();
+        }
+      },
+      { threshold: 0, rootMargin: "0px 0px 260px 0px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [el]);
+  return setEl;
+}
+
+/**
+ * Pointer parallax for the hero sky: publishes smoothed --px/--py
+ * (-1..1) custom properties on the element; CSS translates the dust
+ * and constellation layers by different amounts for depth. Desktop
+ * fine pointers only, rAF-lerped so it glides rather than tracks,
+ * fully off under reduced motion or touch.
+ */
+export function useParallax<T extends HTMLElement>() {
+  const [el, setEl] = useState<T | null>(null);
+  useEffect(() => {
+    if (!el || prefersReducedMotion()) return;
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    let targetX = 0;
+    let targetY = 0;
+    let currentX = 0;
+    let currentY = 0;
+    let raf = 0;
+    let running = false;
+    const tick = () => {
+      currentX += (targetX - currentX) * 0.07;
+      currentY += (targetY - currentY) * 0.07;
+      el.style.setProperty("--px", currentX.toFixed(3));
+      el.style.setProperty("--py", currentY.toFixed(3));
+      if (Math.abs(targetX - currentX) > 0.001 || Math.abs(targetY - currentY) > 0.001) {
+        raf = requestAnimationFrame(tick);
+      } else {
+        running = false;
+      }
+    };
+    const kick = () => {
+      if (!running) {
+        running = true;
+        raf = requestAnimationFrame(tick);
+      }
+    };
+    const onMove = (event: PointerEvent) => {
+      const rect = el.getBoundingClientRect();
+      targetX = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      targetY = ((event.clientY - rect.top) / rect.height) * 2 - 1;
+      kick();
+    };
+    const onLeave = () => {
+      targetX = 0;
+      targetY = 0;
+      kick();
+    };
+    el.addEventListener("pointermove", onMove);
+    el.addEventListener("pointerleave", onLeave);
+    return () => {
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointerleave", onLeave);
+      cancelAnimationFrame(raf);
+    };
+  }, [el]);
+  return setEl;
 }
 
 /** True for an unmodified primary-button click we may intercept. */

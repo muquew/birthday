@@ -997,21 +997,19 @@ html.vt-running .page-enter { animation: none; }
    would otherwise run hidden under the VT snapshot and be half-spent
    at reveal. Pause it while the transition owns the screen; removing
    .vt-running on transition.finished starts it promptly at reveal. */
-html.vt-running .hero-copy,
-html.vt-running .hero-sky,
-html.vt-running .hero-rise,
+/* Only the constellation/celebration internals pause: pausing page-
+   level entrances would freeze them at opacity 0 inside the VT
+   snapshot and the incoming page would slide in blank. Page-level
+   rises run during the transition and are visible mid-rise. */
 html.vt-running .hero-sky-caption,
 html.vt-running .dipper-line,
 html.vt-running .dipper-star .star-sparkle,
 html.vt-running .dipper-star .star-core,
 html.vt-running .dipper-star .star-name,
 html.vt-running .alcor,
-html.vt-running .home > .section,
-html.vt-running .today-card,
 html.vt-running .today-card.is-celebrating .avatar,
 html.vt-running .today-card.is-celebrating .today-cake,
-html.vt-running .celebration-spark,
-html.vt-running .greeting-card { animation-play-state: paused; }
+html.vt-running .celebration-spark { animation-play-state: paused; }
 
 .topbar { view-transition-name: topbar; }
 .tabbar { view-transition-name: tabbar; }
@@ -1152,7 +1150,7 @@ html.vt-running .greeting-card { animation-play-state: paused; }
   background: radial-gradient(circle, #ffffff 0%, var(--accent) 55%, var(--accent) 100%);
 }
 
-.greeting-card { animation: rise 540ms var(--ease-soft) 320ms backwards; }
+.greeting-card { animation: rise 480ms var(--ease-soft) 140ms backwards; }
 
 /* ---------- people rows: stagger, hover lift, expand ---------- */
 
@@ -1371,4 +1369,292 @@ html.theme-vt::view-transition-new(tabbar) {
 @media (max-width: 680px) {
   .person-expand { width: 28px; height: 28px; }
   .person-row { gap: 10px; }
+}
+
+/* ================================================================
+   Motion v2 — deeper choreography, still grown from the interface:
+   direction-aware page travel, theme reveal from its button,
+   scroll reveals, constellation depth, countdown proximity,
+   calendar wave, exit animations. No floating gimmicks.
+   ================================================================ */
+
+/* ---------- direction-aware page transitions ---------- */
+
+@keyframes vt-out-left { to { opacity: 0; transform: translateX(-34px) scale(0.996); } }
+@keyframes vt-in-right { from { opacity: 0; transform: translateX(44px) scale(0.996); } to { opacity: 1; transform: none; } }
+@keyframes vt-out-right { to { opacity: 0; transform: translateX(34px) scale(0.996); } }
+@keyframes vt-in-left { from { opacity: 0; transform: translateX(-44px) scale(0.996); } to { opacity: 1; transform: none; } }
+html.vt-dir-forward::view-transition-old(page) { animation: vt-out-left 220ms var(--ease-soft) both; }
+html.vt-dir-forward::view-transition-new(page) { animation: vt-in-right 400ms var(--ease-soft) both; }
+html.vt-dir-back::view-transition-old(page) { animation: vt-out-right 220ms var(--ease-soft) both; }
+html.vt-dir-back::view-transition-new(page) { animation: vt-in-left 400ms var(--ease-soft) both; }
+/* CSS fallback (no View Transitions): same travel direction. */
+@keyframes page-in-forward { from { opacity: 0.3; transform: translateX(30px); } to { opacity: 1; transform: none; } }
+@keyframes page-in-back { from { opacity: 0.3; transform: translateX(-30px); } to { opacity: 1; transform: none; } }
+html.nav-forward .page-enter { animation-name: page-in-forward; }
+html.nav-back .page-enter { animation-name: page-in-back; }
+html.vt-running .page-enter { animation: none; }
+
+/* ---------- theme circular reveal from the switcher ---------- */
+
+@keyframes theme-circle {
+  from { clip-path: circle(0px at var(--theme-x, 50%) var(--theme-y, 50%)); }
+  to { clip-path: circle(var(--theme-r, 150vmax) at var(--theme-x, 50%) var(--theme-y, 50%)); }
+}
+/* Suppress named snapshots so the root clip covers everything. */
+html.theme-vt-circle .page,
+html.theme-vt-circle .topbar,
+html.theme-vt-circle .tabbar { view-transition-name: none; }
+html.theme-vt-circle::view-transition-old(root) { animation: none; z-index: 1; }
+html.theme-vt-circle::view-transition-new(root) {
+  animation: theme-circle 640ms var(--ease-soft) both;
+  z-index: 2;
+}
+html.theme-vt-circle::view-transition-old(page),
+html.theme-vt-circle::view-transition-new(page),
+html.theme-vt-circle::view-transition-old(topbar),
+html.theme-vt-circle::view-transition-new(topbar),
+html.theme-vt-circle::view-transition-old(tabbar),
+html.theme-vt-circle::view-transition-new(tabbar) { animation: none; }
+
+/* ---------- scroll-triggered reveals ---------- */
+
+/* Transform-only reveal: pending content stays in the accessibility
+   tree and at full contrast (opacity fades fail axe mid-animation
+   and visibility:hidden would hide below-fold content from AT).
+   The 260px rootMargin pre-triggers it before it scrolls in. */
+@keyframes reveal-in {
+  from { transform: translateY(18px); }
+  to { transform: none; }
+}
+.reveal.is-reveal-pending { transform: translateY(18px); }
+.reveal.is-revealed {
+  animation: reveal-in 520ms var(--ease-soft) backwards;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+/* Sections/months are reveal-driven now, not load-driven. */
+.home > .section.reveal, .month-section.reveal { animation: none; }
+.home > .section.reveal.is-revealed, .month-section.reveal.is-revealed {
+  animation: reveal-in 560ms var(--ease-soft) backwards;
+}
+
+/* ---------- skeleton -> content crossfade ---------- */
+
+@keyframes content-crossfade {
+  from { filter: blur(4px); transform: translateY(8px); }
+  to { filter: blur(0); transform: none; }
+}
+.content-crossfade { animation: content-crossfade 560ms var(--ease-soft) backwards; }
+.skeleton-rows span { animation: shimmer 1.4s linear infinite, fade-in 500ms var(--ease-soft) backwards; }
+.skeleton-rows span:nth-child(2) { animation-delay: 0s, 90ms; }
+.skeleton-rows span:nth-child(3) { animation-delay: 0s, 180ms; }
+
+/* ---------- constellation depth: parallax + ignition + streak ---------- */
+
+.dipper-dust { transform: translate(calc(var(--px, 0) * -9px), calc(var(--py, 0) * -6px)); }
+.dipper-main { transform: translate(calc(var(--px, 0) * 4px), calc(var(--py, 0) * 3px)); }
+.hero-sky-caption { transform: translate(calc(var(--px, 0) * 2px), 0); }
+.hero-sky::after { transform: translate(calc(var(--px, 0) * 14px), calc(var(--py, 0) * 8px)); }
+@media (hover: hover) and (pointer: fine) {
+  .hero-sky:hover .dipper-dust, .hero-sky:hover .dipper-main { will-change: transform; }
+}
+
+@keyframes star-ignite {
+  0% { opacity: 0.25; transform: scale(0.4) rotate(-30deg); }
+  45% { opacity: 1; transform: scale(1.9) rotate(10deg); }
+  70% { transform: scale(0.88) rotate(-3deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+.dipper-star.is-lit .star-sparkle, .dipper-star.is-lit .star-core {
+  animation: star-ignite 780ms var(--ease-spring) backwards;
+  animation-delay: var(--ignite-delay, 0.75s);
+}
+.dipper-star.is-lit .star-halo { animation-delay: calc(var(--ignite-delay, 0.75s) + 120ms); }
+html.vt-running .dipper-star.is-lit .star-sparkle,
+html.vt-running .dipper-star.is-lit .star-core,
+html.vt-running .shooting-star { animation-play-state: paused; }
+
+/* One thin gold streak, once per session, after the draw-in. */
+@keyframes shooting-star {
+  0% { opacity: 0; transform: translate(0, 0) rotate(-16deg) scaleX(0.2); }
+  12% { opacity: 1; }
+  55% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(-240px, 68px) rotate(-16deg) scaleX(1); }
+}
+.shooting-star {
+  position: absolute; top: 16%; right: 6%;
+  width: 130px; height: 2px; border-radius: 999px;
+  pointer-events: none; z-index: 1;
+  background: linear-gradient(90deg, transparent, rgba(240, 201, 106, 0.85), #fff6d8);
+  filter: drop-shadow(0 0 6px rgba(240, 201, 106, 0.8));
+  transform-origin: right center;
+  opacity: 0;
+  animation: shooting-star 1500ms var(--ease-soft) 1750ms both;
+}
+
+/* ---------- countdown proximity progress ---------- */
+
+.countdown-progress {
+  display: block; width: 64px; height: 3px;
+  margin: 3px 0 2px; border-radius: 999px;
+  background: var(--surface-3); overflow: hidden;
+}
+.countdown-progress i {
+  display: block; height: 100%; width: 100%;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--ink-3) 65%, transparent);
+  transform-origin: right center;
+  transform: scaleX(var(--p, 0));
+  animation: progress-fill 760ms var(--ease-soft) backwards;
+  animation-delay: calc(160ms + var(--i, 0) * 45ms);
+}
+@keyframes progress-fill { from { transform: scaleX(0); } }
+.countdown-progress.is-soon i { background: var(--gold); }
+.countdown-progress.is-today i { background: var(--accent); }
+
+/* ---------- calendar month wave + title roll + expand ---------- */
+
+@keyframes cell-wave {
+  from { opacity: 0; transform: translate(var(--wave-x, 12px), 10px) scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes cell-wave-pop {
+  0% { opacity: 0; transform: translate(var(--wave-x, 12px), 10px) scale(0.88); }
+  65% { opacity: 1; transform: translate(0, -1px) scale(1.05); }
+  100% { opacity: 1; transform: none; }
+}
+.calendar-grid.slide-next { --wave-x: 14px; }
+.calendar-grid.slide-prev { --wave-x: -14px; }
+.calendar-grid .calendar-cell {
+  animation: cell-wave 480ms var(--ease-soft) backwards;
+  animation-delay: calc(var(--wave, 0) * 26ms);
+}
+.calendar-grid .calendar-cell.has-birthday {
+  animation: cell-wave-pop 560ms var(--ease-spring) backwards;
+  animation-delay: calc(40ms + var(--wave, 0) * 26ms);
+}
+.calendar-grid .calendar-cell.is-blank { animation-duration: 380ms; }
+
+.month-roll { display: inline-block; font-variant-numeric: tabular-nums; }
+@keyframes month-roll-next {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes month-roll-prev {
+  from { opacity: 0; transform: translateY(-14px); }
+  to { opacity: 1; transform: none; }
+}
+.month-roll.roll-next { animation: month-roll-next 420ms var(--ease-spring) backwards; }
+.month-roll.roll-prev { animation: month-roll-prev 420ms var(--ease-spring) backwards; }
+
+/* Expanded day: the names block grows instead of jumping. */
+.calendar-names {
+  display: flex; flex-direction: column; gap: 2px;
+  max-height: 40px; overflow: hidden;
+  transition: max-height 460ms var(--ease-soft);
+}
+.calendar-cell.is-expanded .calendar-names { max-height: 240px; }
+.calendar-names .calendar-name:nth-child(n + 3) {
+  opacity: 0; transform: translateY(6px);
+  transition: opacity 320ms var(--ease-soft), transform 380ms var(--ease-soft);
+  transition-delay: calc(var(--i, 0) * 45ms);
+}
+.calendar-cell.is-expanded .calendar-names .calendar-name:nth-child(n + 3) {
+  opacity: 1; transform: none;
+}
+
+/* ---------- year search / filter / view swap ---------- */
+
+@keyframes view-swap-in {
+  from { opacity: 0; transform: translateY(16px) scale(0.998); }
+  to { opacity: 1; transform: none; }
+}
+.view-swap { display: flex; flex-direction: column; gap: var(--space-5); animation: view-swap-in 440ms var(--ease-soft) backwards; }
+.view-swap .month-section { animation: none; }
+.view-swap .month-section.reveal.is-revealed { animation: reveal-in 560ms var(--ease-soft) backwards; }
+.filter-summary .count-up, .filter-summary { font-variant-numeric: tabular-nums; }
+.state-box { animation: rise 520ms var(--ease-soft) backwards; }
+
+/* ---------- modal / toast exit ---------- */
+
+@keyframes modal-out {
+  to { opacity: 0; transform: translateY(22px) scale(0.96); }
+}
+@keyframes backdrop-out { to { opacity: 0; } }
+.modal-backdrop.is-closing { animation: backdrop-out 260ms var(--ease-soft) both; pointer-events: none; }
+.modal-panel.is-closing { animation: modal-out 260ms var(--ease-soft) both; }
+
+@keyframes toast-out {
+  to { opacity: 0; transform: translateY(16px) scale(0.92); }
+}
+.toast.is-leaving { animation: toast-out 340ms var(--ease-soft) both; }
+
+/* ---------- micro-interactions ---------- */
+
+@keyframes icon-pop {
+  0% { transform: translateY(0) scale(0.8); }
+  55% { transform: translateY(-4px) scale(1.28); }
+  100% { transform: translateY(-2px) scale(1.12); }
+}
+.tabbar a.is-active svg { animation: icon-pop 480ms var(--ease-spring) backwards; }
+.topnav a.is-active .nav-link-inner { animation: icon-pop 420ms var(--ease-spring) backwards; }
+
+.brand-star { transform-box: fill-box; transform-origin: center; transition: transform 420ms var(--ease-spring); }
+.brand:hover .brand-star-main { transform: scale(1.22) rotate(24deg); }
+.brand:hover .brand-star:not(.brand-star-main) { transform: scale(1.35) rotate(-18deg); }
+
+@keyframes copy-pop {
+  0% { transform: scale(0.4) rotate(-30deg); opacity: 0; }
+  60% { transform: scale(1.3) rotate(6deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+.copy-icon-pop { display: inline-grid; place-items: center; animation: copy-pop 420ms var(--ease-spring) backwards; }
+.btn.is-copied { border-color: color-mix(in srgb, var(--ok) 55%, var(--line)); }
+
+@keyframes greeting-flip {
+  0% { opacity: 0; transform: translateY(10px) rotateX(38deg); }
+  100% { opacity: 1; transform: none; }
+}
+.greeting-flip { animation: greeting-flip 480ms var(--ease-soft) backwards; transform-origin: top center; }
+@keyframes dice-spin {
+  0% { transform: rotate(0deg) scale(1); }
+  55% { transform: rotate(200deg) scale(1.25); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+.dice-spin { display: inline-grid; place-items: center; animation: dice-spin 520ms var(--ease-spring) backwards; }
+
+/* Toggle thumb squash while pressed; spring overshoot on travel. */
+.toggle:active .toggle-thumb { transform: scaleX(0.82); }
+.toggle.is-on:active .toggle-thumb { transform: translateX(21px) scaleX(0.82); }
+
+/* Avatar tilt + ring on row hover. */
+.person-row:hover .avatar {
+  transform: scale(1.1) rotate(-5deg);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 32%, transparent), var(--shadow);
+}
+.today-card:hover .avatar { transform: scale(1.07) rotate(-3deg); }
+.today-card .avatar { transition: transform 340ms var(--ease-spring), box-shadow 340ms var(--ease-soft); }
+
+/* Animated focus ring expansion. */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--focus) 22%, transparent);
+  transition: outline-offset 180ms var(--ease-soft), box-shadow 220ms var(--ease-soft);
+}
+
+/* ---------- reduced motion: v2 settles instantly too ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .shooting-star { display: none; }
+  .reveal.is-reveal-pending { transform: none; }
+  .dipper-dust, .dipper-main, .hero-sky-caption, .hero-sky::after { transform: none; }
+  .countdown-progress i { animation: none; }
+  .calendar-names { transition: none; }
+  .calendar-names .calendar-name:nth-child(n + 3) { transition: none; }
+  html.vt-dir-forward::view-transition-old(page),
+  html.vt-dir-forward::view-transition-new(page),
+  html.vt-dir-back::view-transition-old(page),
+  html.vt-dir-back::view-transition-new(page),
+  html.theme-vt-circle::view-transition-new(root) { animation: none; }
 }

@@ -48,6 +48,15 @@ const NAV = [
 
 function ThemeSwitcher() {
   const { themePreference, setTheme } = useSite();
+  // Origin for the circular theme reveal: the tap point, or the
+  // button centre for keyboard activation (clientX is 0 there).
+  const pick = (next: Parameters<typeof setTheme>[0]) => (event: MouseEvent<HTMLButtonElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    setTheme(next, {
+      x: event.clientX || rect.left + rect.width / 2,
+      y: event.clientY || rect.top + rect.height / 2
+    });
+  };
   const switcherRef = useRef<HTMLDivElement>(null);
   const pill = useSlidingPill(switcherRef, themePreference);
   return (
@@ -60,7 +69,7 @@ function ThemeSwitcher() {
         data-pill-active={themePreference === "system" ? "true" : undefined}
         aria-label="跟随系统主题"
         title="跟随系统"
-        onClick={() => setTheme("system")}
+        onClick={pick("system")}
       >
         <span aria-hidden />
         <em>系统</em>
@@ -74,7 +83,7 @@ function ThemeSwitcher() {
           data-pill-active={themePreference === item.name ? "true" : undefined}
           aria-label={`${item.label}主题`}
           title={item.label}
-          onClick={() => setTheme(item.name)}
+          onClick={pick(item.name)}
         >
           <span aria-hidden />
           <em>{item.label}</em>

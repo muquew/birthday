@@ -1,8 +1,8 @@
-import { Component, useEffect, useId, useRef, type ReactNode } from "react";
+import { Component, useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, LoaderCircle, X } from "lucide-react";
 import { Sparkle } from "./stars.js";
-import { useSlidingPill } from "../lib/motion.js";
+import { prefersReducedMotion, useSlidingPill } from "../lib/motion.js";
 
 export function SectionHead({
   id,
@@ -74,16 +74,36 @@ export function Modal({
 }: {
   title: string;
   onClose: () => void;
-  children: ReactNode;
+  /** Render-prop form receives requestClose so in-panel buttons
+   * (e.g. ConfirmDialog's cancel) get the exit animation too. */
+  children: ReactNode | ((requestClose: () => void) => ReactNode);
   wide?: boolean;
   dismissible?: boolean;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  const [closing, setClosing] = useState(false);
+  const closingRef = useRef(false);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   const dismissibleRef = useRef(dismissible);
   dismissibleRef.current = dismissible;
+
+  // User-initiated closes (Escape / backdrop / close button) play the
+  // exit animation before unmounting; programmatic closes by the
+  // parent (e.g. after a successful save) unmount as before.
+  const requestClose = useCallback(() => {
+    if (!dismissibleRef.current || closingRef.current) return;
+    if (prefersReducedMotion()) {
+      closeRef.current();
+      return;
+    }
+    closingRef.current = true;
+    setClosing(true);
+    window.setTimeout(() => closeRef.current(), 260);
+  }, []);
+  const requestCloseRef = useRef(requestClose);
+  requestCloseRef.current = requestClose;
 
   useEffect(() => {
     const previouslyFocused = document.activeElement as HTMLElement | null;
@@ -100,7 +120,7 @@ export function Modal({
     );
     (firstField ?? focusables().find((el) => el.getAttribute("aria-label") !== "关闭") ?? panel)?.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && dismissibleRef.current) closeRef.current();
+      if (event.key === "Escape") requestCloseRef.current();
       if (event.key !== "Tab") return;
       const items = focusables();
       if (!items.length) return;
@@ -130,10 +150,10 @@ export function Modal({
   // Portal: .page rise animation creates a stacking context that
   // would trap the modal under the mobile tabbar.
   return createPortal(
-    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && dismissible && onClose()}>
+    <div className={`modal-backdrop${closing ? " is-closing" : ""}`} onMouseDown={(e) => e.target === e.currentTarget && requestClose()}>
       <div
         ref={panelRef}
-        className={`modal-panel${wide ? " is-wide" : ""}`}
+        className={`modal-panel${wide ? " is-wide" : ""}${closing ? " is-closing" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -141,11 +161,11 @@ export function Modal({
       >
         <div className="modal-head">
           <h3 id={titleId}>{title}</h3>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="关闭" disabled={!dismissible}>
+          <button type="button" className="icon-btn" onClick={requestClose} aria-label="关闭" disabled={!dismissible}>
             <X size={18} />
           </button>
         </div>
-        {children}
+        {typeof children === "function" ? children(requestClose) : children}
       </div>
     </div>,
     document.body
@@ -171,20 +191,24 @@ export function ConfirmDialog({
 }) {
   return (
     <Modal title={title} onClose={onClose} dismissible={!busy}>
-      <p className="confirm-body">{body}</p>
-      <div className="modal-actions">
-        <button type="button" className="btn btn-ghost" onClick={onClose} disabled={busy}>
-          取消
-        </button>
-        <button
-          type="button"
-          className={`btn ${danger ? "btn-danger" : "btn-primary"}`}
-          onClick={onConfirm}
-          disabled={busy}
-        >
-          {busy ? "处理中…" : confirmLabel}
-        </button>
-      </div>
+      {(requestClose) => (
+        <>
+          <p className="confirm-body">{body}</p>
+          <div className="modal-actions">
+            <button type="button" className="btn btn-ghost" onClick={requestClose} disabled={busy}>
+              取消
+            </button>
+            <button
+              type="button"
+              className={`btn ${danger ? "btn-danger" : "btn-primary"}`}
+              onClick={onConfirm}
+              disabled={busy}
+            >
+              {busy ? "处理中…" : confirmLabel}
+            </button>
+          </div>
+        </>
+      )}
     </Modal>
   );
 }

@@ -8,7 +8,7 @@ import {
   weekdayLabel,
   type PersonView
 } from "../lib/model.js";
-import { CountUp } from "../lib/motion.js";
+import { CountUp, useReveal } from "../lib/motion.js";
 
 /** Deterministic soft hue per name, so each person keeps their colour. */
 function hueOf(name: string): number {
@@ -55,8 +55,17 @@ export function PersonRow({
   const [expanded, setExpanded] = useState(false);
   const detailId = useId();
   const stagger = Math.min(index, 12);
+  const revealRef = useReveal<HTMLLIElement>();
+  // Countdown proximity on a log scale: the bar fills as the day
+  // approaches (3d ≈ 78%, 30d ≈ 43%, a year out ≈ a sliver).
+  const proximity = next
+    ? next.daysUntil <= 0
+      ? 1
+      : Math.max(0.06, 1 - Math.log1p(next.daysUntil) / Math.log1p(365))
+    : 0;
   return (
     <li
+      ref={revealRef}
       className={`person-row${isToday ? " is-today" : ""}${expanded ? " is-expanded" : ""}`}
       style={{ "--i": stagger } as React.CSSProperties}
     >
@@ -96,6 +105,12 @@ export function PersonRow({
               ) : (
                 countdownText(next.daysUntil)
               )}
+            </span>
+            <span
+              className={`countdown-progress${isToday ? " is-today" : next.daysUntil <= 7 ? " is-soon" : ""}`}
+              aria-hidden
+            >
+              <i style={{ "--p": proximity, "--i": stagger } as React.CSSProperties} />
             </span>
             <span className="person-date">
               {next.date.year !== new Date().getFullYear() ? `${next.date.year}年` : ""}
@@ -156,12 +171,8 @@ export function PersonRow({
                 <dd>{person.group}</dd>
               </div>
             )}
-            {person.note && (
-              <div>
-                <dt>备注</dt>
-                <dd>{person.note}</dd>
-              </div>
-            )}
+            {/* person.note is admin-only and never in the public
+                snapshot; never render it in public components. */}
           </dl>
         </div>
       </div>

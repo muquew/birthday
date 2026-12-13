@@ -72,10 +72,14 @@ export function BigDipper({ litCount = 0, compact = false }: { litCount?: number
           <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
         </radialGradient>
       </defs>
-      <g>
+      {/* Depth layers for hero pointer parallax (CSS vars --px/--py):
+          dust drifts most, the constellation least. */}
+      <g className="dipper-dust">
       {DUST.map((d, i) => (
         <circle key={i} className="dust" cx={d.x} cy={d.y} r={d.r} style={{ animationDelay: `${d.delay}s` }} />
       ))}
+      </g>
+      <g className="dipper-main">
       {lines.map((d, i) => (
         <path
           key={d}
@@ -99,6 +103,9 @@ export function BigDipper({ litCount = 0, compact = false }: { litCount?: number
             style={
               {
                 "--pop-delay": `${0.05 + i * 0.09}s`,
+                // Lit stars ignite in ladle order after the draw-in,
+                // one per today's birthday.
+                "--ignite-delay": `${0.75 + i * 0.16}s`,
                 animationDelay: `${i * 0.35}s`
               } as React.CSSProperties
             }
@@ -142,10 +149,10 @@ export function BrandMark() {
         </linearGradient>
       </defs>
       <rect x="2" y="2" width="96" height="96" rx="22" fill={`url(#${gradId})`} />
-      <path d={sparkPath(50, 25, 17)} fill="#e0aa3e" />
-      <path d={sparkPath(23, 30, 6)} fill="#7db3ff" />
-      <path d={sparkPath(79, 20, 5)} fill="#7db3ff" />
-      <path d={sparkPath(74, 48, 4)} fill="#7db3ff" />
+      <path className="brand-star brand-star-main" d={sparkPath(50, 25, 17)} fill="#e0aa3e" />
+      <path className="brand-star" d={sparkPath(23, 30, 6)} fill="#7db3ff" />
+      <path className="brand-star" d={sparkPath(79, 20, 5)} fill="#7db3ff" />
+      <path className="brand-star" d={sparkPath(74, 48, 4)} fill="#7db3ff" />
       <path d="M50 39v5" stroke="#f7f1de" strokeWidth="4" strokeLinecap="round" />
       <path d="M39 50q0-6 6-6h10q6 0 6 6v28q0 6-6 6H45q-6 0-6-6Z" fill="#ffffff" />
       <path d="M39 52q5 7 10 0q5 7 12 0v-2q0-6-6-6H45q-6 0-6 6Z" fill="#7db3ff" />

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, CalendarPlus, Cake, Copy, Dices, MailQuestion } from "lucide-react";
+import { ArrowRight, CalendarPlus, Cake, Check, Copy, Dices, MailQuestion } from "lucide-react";
 import { calendarHttpUrl, calendarSubscribeUrl } from "../lib/api.js";
 import {
   FALLBACK_GREETINGS,
@@ -10,7 +10,7 @@ import {
   weekdayLabel
 } from "../lib/model.js";
 import { copyText, useSite, useToast } from "../lib/store.js";
-import { CountUp, isPlainClick, transitionNavigate } from "../lib/motion.js";
+import { CountUp, isPlainClick, transitionNavigate, useParallax, useReveal } from "../lib/motion.js";
 import { Avatar, PersonList } from "../components/person.js";
 import { BigDipper } from "../components/stars.js";
 import { EmptyState, ErrorState, LoadingState, SectionHead } from "../components/ui.js";
@@ -103,27 +103,45 @@ function GreetingCard() {
   const toast = useToast();
   const templates = settings.greetingTemplates.length ? settings.greetingTemplates : FALLBACK_GREETINGS;
   const [index, setIndex] = useState(0);
+  const [copied, setCopied] = useState(false);
+  const [shuffleCount, setShuffleCount] = useState(0);
   const names = todayPeople.map((p) => p.name);
   const greeting = renderGreeting(templates[index % templates.length], names);
 
   return (
     <div className="greeting-card">
-      <p className="greeting-text">{greeting}</p>
+      <p key={index} className="greeting-text greeting-flip">{greeting}</p>
       <div className="greeting-actions">
         <button
           type="button"
-          className="btn btn-primary"
-          onClick={async () => toast((await copyText(greeting)) ? "祝福已复制" : "复制失败，请手动选取文字")}
+          className={`btn btn-primary${copied ? " is-copied" : ""}`}
+          onClick={async () => {
+            const ok = await copyText(greeting);
+            if (ok) {
+              setCopied(true);
+              window.setTimeout(() => setCopied(false), 1800);
+            }
+            toast(ok ? "祝福已复制" : "复制失败，请手动选取文字");
+          }}
         >
-          <Copy size={15} /> 复制祝福
+          <span key={copied ? "check" : "copy"} className="copy-icon-pop">
+            {copied ? <Check size={15} /> : <Copy size={15} />}
+          </span>
+          {copied ? "已复制" : "复制祝福"}
         </button>
         {templates.length > 1 && (
           <button
             type="button"
             className="btn btn-ghost"
-            onClick={() => setIndex((i) => i + 1 + Math.floor(Math.random() * (templates.length - 1)))}
+            onClick={() => {
+              setShuffleCount((c) => c + 1);
+              setIndex((i) => i + 1 + Math.floor(Math.random() * (templates.length - 1)));
+            }}
           >
-            <Dices size={15} /> 换一句
+            <span key={shuffleCount} className={shuffleCount ? "dice-spin" : undefined}>
+              <Dices size={15} />
+            </span>
+            换一句
           </button>
         )}
       </div>
@@ -140,6 +158,27 @@ export function HomePage() {
   };
   const { status, error, settings, people, today, todayPeople, reload } = useSite();
   const toast = useToast();
+  const skyRef = useParallax<HTMLDivElement>();
+  const todayRevealRef = useReveal<HTMLElement>();
+  const upcomingRevealRef = useReveal<HTMLElement>();
+  const subscribeRevealRef = useReveal<HTMLElement>();
+  const [linkCopied, setLinkCopied] = useState(false);
+  // One thin gold streak after the constellation draws in, once per
+  // browser session — a rare payoff, not a looping decoration.
+  const [shootingStar] = useState(() => {
+    try {
+      return !sessionStorage.getItem("xingxing.shooting-star");
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    if (!shootingStar) return;
+    try {
+      sessionStorage.setItem("xingxing.shooting-star", "1");
+    } catch { /* private mode: it may replay next visit, harmless */ }
+  }, [shootingStar]);
+  const wasLoading = useRef(status === "loading");
 
   const upcoming = useMemo(
     () => people.filter((p) => p.next && p.next.daysUntil > 0 && p.next.daysUntil <= settings.upcomingDays),
@@ -151,7 +190,7 @@ export function HomePage() {
   if (status === "error") return <ErrorState message={error ?? "加载失败"} onRetry={reload} />;
 
   return (
-    <div className="home">
+    <div className={`home${wasLoading.current ? " content-crossfade" : ""}`}>
       <section className="hero">
         <div className="hero-copy">
           <p className="eyebrow hero-rise" style={{ "--i": 0 } as React.CSSProperties}>今日这一页</p>
@@ -170,7 +209,8 @@ export function HomePage() {
                 : "星海还空着，等第一位星星入驻。"}
           </p>
         </div>
-        <div className="hero-sky" aria-hidden={false}>
+        <div className="hero-sky" aria-hidden={false} ref={skyRef}>
+          {shootingStar && <span className="shooting-star" aria-hidden />}
           <BigDipper litCount={todayPeople.length} />
           <p className="hero-sky-caption">
             {todayPeople.length > 0 ? "今日点亮" : "北斗七星，守着每个日子"}
@@ -178,7 +218,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="section" aria-labelledby="today-title">
+      <section className="section" aria-labelledby="today-title" ref={todayRevealRef}>
         <SectionHead id="today-title" title="今日生日" />
         {todayPeople.length > 0 ? (
           <>
@@ -215,7 +255,7 @@ export function HomePage() {
         )}
       </section>
 
-      <section className="section" aria-labelledby="upcoming-title">
+      <section className="section" aria-labelledby="upcoming-title" ref={upcomingRevealRef}>
         <SectionHead
           id="upcoming-title"
           title={
@@ -237,7 +277,10 @@ export function HomePage() {
       </section>
 
 
-      <section className={`section${settings.correctionContact.trim() ? " duo" : ""}`}>
+      <section
+        className={`section${settings.correctionContact.trim() ? " duo" : ""}`}
+        ref={subscribeRevealRef}
+      >
         <div className="panel subscribe-panel">
           <span className="panel-icon" aria-hidden>
             <CalendarPlus size={20} />
@@ -250,12 +293,20 @@ export function HomePage() {
             </a>
             <button
               type="button"
-              className="btn btn-ghost"
-              onClick={async () =>
-                toast((await copyText(calendarHttpUrl())) ? "订阅链接已复制" : "复制失败，请重试")
-              }
+              className={`btn btn-ghost${linkCopied ? " is-copied" : ""}`}
+              onClick={async () => {
+                const ok = await copyText(calendarHttpUrl());
+                if (ok) {
+                  setLinkCopied(true);
+                  window.setTimeout(() => setLinkCopied(false), 1800);
+                }
+                toast(ok ? "订阅链接已复制" : "复制失败，请重试");
+              }}
             >
-              <Copy size={15} /> 复制链接
+              <span key={linkCopied ? "check" : "copy"} className="copy-icon-pop">
+                {linkCopied ? <Check size={15} /> : <Copy size={15} />}
+              </span>
+              {linkCopied ? "已复制" : "复制链接"}
             </button>
           </div>
         </div>
