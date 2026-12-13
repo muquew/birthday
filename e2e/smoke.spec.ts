@@ -1,8 +1,19 @@
 import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
+// The app computes "today" in Asia/Shanghai (todayLocal default), so the
+// seed must too — using the runner's local date breaks CI (UTC) for the
+// hours when Shanghai is already on the next day.
+const shanghaiToday = (() => {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Shanghai", month: "2-digit", day: "2-digit"
+  }).formatToParts(new Date());
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+  return { month: get("month"), day: get("day") };
+})();
+
 const PEOPLE = [
-  { name: "今日星", calendarType: "gregorian", month: new Date().getMonth() + 1, day: new Date().getDate(), displayAge: false, group: "朋友", tags: ["摄影"], visible: true },
+  { name: "今日星", calendarType: "gregorian", month: shanghaiToday.month, day: shanghaiToday.day, displayAge: false, group: "朋友", tags: ["摄影"], visible: true },
   { name: "农历星", calendarType: "lunar", month: 8, day: 15, displayAge: false, group: "家人", tags: [], visible: true },
   { name: "闰月星", calendarType: "lunar", month: 5, day: 5, isLeapMonth: true, leapMonthPolicy: "normalMonthIfNoLeap", displayAge: false, tags: [], visible: true },
   { name: "隐藏星", calendarType: "gregorian", month: 1, day: 1, displayAge: false, tags: [], visible: false }
